@@ -961,17 +961,17 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     isSharingEnabled: prevSettingsBeforeRewardTests.isSharingEnabled,
   });
 
-  console.log('\n--- MÓDULO 25: BOTÃO SIMULADOR ONLINE NO CABEÇALHO & SUPER ADMIN ---');
+  console.log('\n--- MÓDULO 25: BOTÃO AUDITOR PRO BXS NO CABEÇALHO & SUPER ADMIN ---');
 
-  // 99. URL padrão e texto do botão Simulador Online no schema inicial
+  // 99. URL padrão e texto do botão Auditor Pro BXS no schema inicial
   assert(
-    initialLandingPageContent.defaultSettings.simulatorUrl === 'https://calculadora-bxsignals.vercel.app/' &&
-    initialLandingPageContent.defaultSettings.simulatorButtonText === 'SIMULADOR ONLINE' &&
+    initialLandingPageContent.defaultSettings.simulatorUrl === 'https://painel-bxs-investimento.vercel.app/' &&
+    initialLandingPageContent.defaultSettings.simulatorButtonText === 'Auditor Pro BXS' &&
     initialLandingPageContent.defaultSettings.simulatorEnabled === true,
-    '99. Padrões da Matriz possuem URL do Simulador https://calculadora-bxsignals.vercel.app/, texto "SIMULADOR ONLINE" e status ativo'
+    '99. Padrões da Matriz possuem URL do Auditor Pro BXS https://painel-bxs-investimento.vercel.app/, texto "Auditor Pro BXS" e status ativo'
   );
 
-  // 100. Normalização garante fallback automático para o Simulador
+  // 100. Normalização garante fallback automático para o Auditor Pro BXS
   const normalizedSimFallback = normalizeLandingPageContent({
     defaultSettings: {
       registrationUrl: 'https://exemplo.com',
@@ -981,13 +981,13 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     },
   } as any);
   assert(
-    normalizedSimFallback.defaultSettings.simulatorUrl === 'https://calculadora-bxsignals.vercel.app/' &&
-    normalizedSimFallback.defaultSettings.simulatorButtonText === 'SIMULADOR ONLINE' &&
+    normalizedSimFallback.defaultSettings.simulatorUrl === 'https://painel-bxs-investimento.vercel.app/' &&
+    normalizedSimFallback.defaultSettings.simulatorButtonText === 'Auditor Pro BXS' &&
     normalizedSimFallback.defaultSettings.simulatorEnabled === true,
-    '100. Normalização injeta com fidelidade o Simulador Online oficial quando omitido em versões anteriores'
+    '100. Normalização injeta com fidelidade o Auditor Pro BXS oficial quando omitido em versões anteriores'
   );
 
-  // 101. Super Admin personaliza a URL e o texto do Simulador com toggle de ativação
+  // 101. Super Admin personaliza a URL e o texto do Auditor com toggle de ativação
   const customSimulator = normalizeLandingPageContent({
     defaultSettings: {
       registrationUrl: 'https://exemplo.com',
@@ -1003,7 +1003,7 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     customSimulator.defaultSettings.simulatorUrl === 'https://minha-calculadora.com' &&
     customSimulator.defaultSettings.simulatorButtonText === 'CALCULAR MEUS GANHOS' &&
     customSimulator.defaultSettings.simulatorEnabled === false,
-    '101. Super Admin personaliza a URL, texto e toggle do botão SIMULADOR ONLINE com total flexibilidade'
+    '101. Super Admin personaliza a URL, texto e toggle do botão com total flexibilidade'
   );
 
   console.log('\n--- MÓDULO 26: LIMITE DIÁRIO DE 1 COMPARTILHAMENTO POR VÍDEO & RESET À MEIA-NOITE ---');

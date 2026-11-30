@@ -28,8 +28,8 @@ export function LandingHeader({
   backofficeUrl = 'https://www.infinitycopy.pro/login',
   backofficeButtonText = 'Acessar backoffice',
   backofficeEnabled = true,
-  simulatorUrl = 'https://calculadora-bxsignals.vercel.app/',
-  simulatorButtonText = 'SIMULADOR ONLINE',
+  simulatorUrl = 'https://painel-bxs-investimento.vercel.app/',
+  simulatorButtonText = 'Auditor Pro BXS',
   simulatorEnabled = true,
 }: LandingHeaderProps) {
   return (
@@ -87,11 +87,11 @@ export function LandingHeader({
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border border-emerald-400/30 shadow-sm shadow-emerald-600/20 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-              title={simulatorButtonText || 'SIMULADOR ONLINE'}
+              title={simulatorButtonText || 'Auditor Pro BXS'}
             >
               <Calculator className="w-3.5 h-3.5 shrink-0 text-emerald-100" />
-              <span className="hidden sm:inline">{simulatorButtonText || 'SIMULADOR ONLINE'}</span>
-              <span className="sm:hidden">Simulador</span>
+              <span className="hidden sm:inline">{simulatorButtonText || 'Auditor Pro BXS'}</span>
+              <span className="sm:hidden">{simulatorButtonText ? (simulatorButtonText.includes('Auditor') ? 'Auditor Pro' : simulatorButtonText) : 'Auditor Pro'}</span>
             </a>
           )}
 

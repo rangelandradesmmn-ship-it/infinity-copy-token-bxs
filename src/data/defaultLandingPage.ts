@@ -253,8 +253,8 @@ export const initialLandingPageContent: LandingPageContent = {
     backofficeUrl: 'https://www.infinitycopy.pro/login',
     backofficeButtonText: 'Acessar backoffice',
     backofficeEnabled: true,
-    simulatorUrl: 'https://calculadora-bxsignals.vercel.app/',
-    simulatorButtonText: 'SIMULADOR ONLINE',
+    simulatorUrl: 'https://painel-bxs-investimento.vercel.app/',
+    simulatorButtonText: 'Auditor Pro BXS',
     simulatorEnabled: true,
   },
   tokenRewardSettings: {

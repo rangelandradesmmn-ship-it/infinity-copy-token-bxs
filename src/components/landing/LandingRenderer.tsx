@@ -99,11 +99,11 @@ export function LandingRenderer({
 
   // 5. Resolve simulator URL & button settings
   const simulatorUrl = useMemo(() => {
-    return content.defaultSettings?.simulatorUrl || 'https://calculadora-bxsignals.vercel.app/';
+    return content.defaultSettings?.simulatorUrl || 'https://painel-bxs-investimento.vercel.app/';
   }, [content.defaultSettings?.simulatorUrl]);
 
   const simulatorButtonText = useMemo(() => {
-    return content.defaultSettings?.simulatorButtonText || 'SIMULADOR ONLINE';
+    return content.defaultSettings?.simulatorButtonText || 'Auditor Pro BXS';
   }, [content.defaultSettings?.simulatorButtonText]);
 
   const simulatorEnabled = content.defaultSettings?.simulatorEnabled !== false;

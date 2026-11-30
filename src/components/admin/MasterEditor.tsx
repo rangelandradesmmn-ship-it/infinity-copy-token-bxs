@@ -1185,7 +1185,7 @@ export function MasterEditor({
                 {content.defaultSettings?.simulatorEnabled !== false && (
                   <span className="px-3 py-1 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold flex items-center gap-1 shadow-sm">
                     <Calculator className="w-3 h-3 text-emerald-100" />
-                    <span>{content.defaultSettings?.simulatorButtonText || 'SIMULADOR ONLINE'}</span>
+                    <span>{content.defaultSettings?.simulatorButtonText || 'Auditor Pro BXS'}</span>
                   </span>
                 )}
                 {content.defaultSettings?.backofficeEnabled !== false && (
@@ -1414,12 +1414,12 @@ export function MasterEditor({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    URL do Simulador Online
+                    URL do Botão Auditor Pro BXS
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="url"
-                      value={content.defaultSettings?.simulatorUrl ?? 'https://calculadora-bxsignals.vercel.app/'}
+                      value={content.defaultSettings?.simulatorUrl ?? 'https://painel-bxs-investimento.vercel.app/'}
                       onChange={(e) =>
                         setContent((prev) => ({
                           ...prev,
@@ -1429,7 +1429,7 @@ export function MasterEditor({
                           },
                         }))
                       }
-                      placeholder="https://calculadora-bxsignals.vercel.app/"
+                      placeholder="https://painel-bxs-investimento.vercel.app/"
                       className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                     />
                     {content.defaultSettings?.simulatorUrl && (
@@ -1438,7 +1438,7 @@ export function MasterEditor({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
-                        title="Testar Simulador em nova aba"
+                        title="Testar Auditor Pro BXS em nova aba"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Testar</span>
@@ -1453,7 +1453,7 @@ export function MasterEditor({
                   </label>
                   <input
                     type="text"
-                    value={content.defaultSettings?.simulatorButtonText ?? 'SIMULADOR ONLINE'}
+                    value={content.defaultSettings?.simulatorButtonText ?? 'Auditor Pro BXS'}
                     onChange={(e) =>
                       setContent((prev) => ({
                         ...prev,
@@ -1463,7 +1463,7 @@ export function MasterEditor({
                         },
                       }))
                     }
-                    placeholder="SIMULADOR ONLINE"
+                    placeholder="Auditor Pro BXS"
                     className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -2631,12 +2631,12 @@ export function MasterEditor({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    URL do Simulador Online
+                    URL do Botão Auditor Pro BXS
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="url"
-                      value={content.defaultSettings?.simulatorUrl ?? 'https://calculadora-bxsignals.vercel.app/'}
+                      value={content.defaultSettings?.simulatorUrl ?? 'https://painel-bxs-investimento.vercel.app/'}
                       onChange={(e) =>
                         setContent((prev) => ({
                           ...prev,
@@ -2646,7 +2646,7 @@ export function MasterEditor({
                           },
                         }))
                       }
-                      placeholder="https://calculadora-bxsignals.vercel.app/"
+                      placeholder="https://painel-bxs-investimento.vercel.app/"
                       className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                     />
                     {content.defaultSettings?.simulatorUrl && (
@@ -2655,7 +2655,7 @@ export function MasterEditor({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-emerald-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
-                        title="Testar Simulador em nova aba"
+                        title="Testar Auditor Pro BXS em nova aba"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Testar</span>
@@ -2670,7 +2670,7 @@ export function MasterEditor({
                   </label>
                   <input
                     type="text"
-                    value={content.defaultSettings?.simulatorButtonText ?? 'SIMULADOR ONLINE'}
+                    value={content.defaultSettings?.simulatorButtonText ?? 'Auditor Pro BXS'}
                     onChange={(e) =>
                       setContent((prev) => ({
                         ...prev,
@@ -2680,7 +2680,7 @@ export function MasterEditor({
                         },
                       }))
                     }
-                    placeholder="SIMULADOR ONLINE"
+                    placeholder="Auditor Pro BXS"
                     className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>

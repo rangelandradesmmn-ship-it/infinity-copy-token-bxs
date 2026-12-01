@@ -1182,6 +1182,12 @@ export function MasterEditor({
                 <span className="hidden sm:inline-block px-3 py-1 rounded-lg bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 text-xs font-semibold">
                   WhatsApp
                 </span>
+                {content.defaultSettings?.bxsignalsEnabled !== false && (
+                  <span className="px-3 py-1 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs font-bold flex items-center gap-1 shadow-sm">
+                    <TrendingUp className="w-3 h-3 text-violet-100" />
+                    <span>{content.defaultSettings?.bxsignalsButtonText || 'BXsignals'}</span>
+                  </span>
+                )}
                 {content.defaultSettings?.simulatorEnabled !== false && (
                   <span className="px-3 py-1 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold flex items-center gap-1 shadow-sm">
                     <Calculator className="w-3 h-3 text-emerald-100" />
@@ -1375,6 +1381,96 @@ export function MasterEditor({
                     }
                     placeholder="Acessar backoffice"
                     className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 2.1.5. Botão BXsignals no Cabeçalho */}
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-violet-400" />
+                    Botão "BXsignals" na Barra de Navegação (Navbar)
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Configuração do botão BXsignals exibido à esquerda de Auditor Pro BXS no topo das páginas.
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={content.defaultSettings?.bxsignalsEnabled !== false}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        defaultSettings: {
+                          ...prev.defaultSettings,
+                          bxsignalsEnabled: e.target.checked,
+                        },
+                      }))
+                    }
+                    className="sr-only peer"
+                  />
+                  <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-violet-600"></div>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    URL do Botão BXsignals
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={content.defaultSettings?.bxsignalsUrl ?? 'https://bxsignals.com/register?ref=BXS01041'}
+                      onChange={(e) =>
+                        setContent((prev) => ({
+                          ...prev,
+                          defaultSettings: {
+                            ...prev.defaultSettings,
+                            bxsignalsUrl: e.target.value,
+                          },
+                        }))
+                      }
+                      placeholder="https://bxsignals.com/register?ref=BXS01041"
+                      className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                    />
+                    {content.defaultSettings?.bxsignalsUrl && (
+                      <a
+                        href={content.defaultSettings.bxsignalsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-violet-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
+                        title="Testar BXsignals em nova aba"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Testar</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    Nome / Texto do Botão
+                  </label>
+                  <input
+                    type="text"
+                    value={content.defaultSettings?.bxsignalsButtonText ?? 'BXsignals'}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        defaultSettings: {
+                          ...prev.defaultSettings,
+                          bxsignalsButtonText: e.target.value,
+                        },
+                      }))
+                    }
+                    placeholder="BXsignals"
+                    className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
                   />
                 </div>
               </div>
@@ -2592,6 +2688,96 @@ export function MasterEditor({
                     }
                     placeholder="Acessar backoffice"
                     className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 3.0. Botão BXsignals no Cabeçalho */}
+            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-violet-400" />
+                    Botão "BXsignals" na Barra de Navegação (Navbar)
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Configuração do botão BXsignals exibido à esquerda de Auditor Pro BXS no topo das páginas.
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={content.defaultSettings?.bxsignalsEnabled !== false}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        defaultSettings: {
+                          ...prev.defaultSettings,
+                          bxsignalsEnabled: e.target.checked,
+                        },
+                      }))
+                    }
+                    className="sr-only peer"
+                  />
+                  <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-violet-600"></div>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    URL do Botão BXsignals
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={content.defaultSettings?.bxsignalsUrl ?? 'https://bxsignals.com/register?ref=BXS01041'}
+                      onChange={(e) =>
+                        setContent((prev) => ({
+                          ...prev,
+                          defaultSettings: {
+                            ...prev.defaultSettings,
+                            bxsignalsUrl: e.target.value,
+                          },
+                        }))
+                      }
+                      placeholder="https://bxsignals.com/register?ref=BXS01041"
+                      className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                    />
+                    {content.defaultSettings?.bxsignalsUrl && (
+                      <a
+                        href={content.defaultSettings.bxsignalsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-violet-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
+                        title="Testar BXsignals em nova aba"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Testar</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+                    Nome / Texto do Botão
+                  </label>
+                  <input
+                    type="text"
+                    value={content.defaultSettings?.bxsignalsButtonText ?? 'BXsignals'}
+                    onChange={(e) =>
+                      setContent((prev) => ({
+                        ...prev,
+                        defaultSettings: {
+                          ...prev.defaultSettings,
+                          bxsignalsButtonText: e.target.value,
+                        },
+                      }))
+                    }
+                    placeholder="BXsignals"
+                    className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
                   />
                 </div>
               </div>

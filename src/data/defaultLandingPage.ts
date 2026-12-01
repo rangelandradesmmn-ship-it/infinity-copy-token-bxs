@@ -256,6 +256,9 @@ export const initialLandingPageContent: LandingPageContent = {
     simulatorUrl: 'https://painel-bxs-investimento.vercel.app/',
     simulatorButtonText: 'Auditor Pro BXS',
     simulatorEnabled: true,
+    bxsignalsUrl: 'https://bxsignals.com/register?ref=BXS01041',
+    bxsignalsButtonText: 'BXsignals',
+    bxsignalsEnabled: true,
   },
   tokenRewardSettings: {
     tokenStock: 5000,

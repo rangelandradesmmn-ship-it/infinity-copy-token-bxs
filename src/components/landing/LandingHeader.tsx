@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { UserWithSettings, LandingPageContent } from '@/types';
-import { MessageCircle, LogIn, ShieldCheck, ExternalLink, Calculator } from 'lucide-react';
+import { MessageCircle, LogIn, ShieldCheck, ExternalLink, Calculator, TrendingUp } from 'lucide-react';
 
 interface LandingHeaderProps {
   brand: LandingPageContent['brand'];
@@ -17,6 +17,9 @@ interface LandingHeaderProps {
   simulatorUrl?: string;
   simulatorButtonText?: string;
   simulatorEnabled?: boolean;
+  bxsignalsUrl?: string;
+  bxsignalsButtonText?: string;
+  bxsignalsEnabled?: boolean;
 }
 
 export function LandingHeader({
@@ -31,6 +34,9 @@ export function LandingHeader({
   simulatorUrl = 'https://painel-bxs-investimento.vercel.app/',
   simulatorButtonText = 'Auditor Pro BXS',
   simulatorEnabled = true,
+  bxsignalsUrl = 'https://bxsignals.com/register?ref=BXS01041',
+  bxsignalsButtonText = 'BXsignals',
+  bxsignalsEnabled = true,
 }: LandingHeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-slate-950/80 border-b border-slate-800/80">
@@ -78,6 +84,19 @@ export function LandingHeader({
             >
               <MessageCircle className="w-4 h-4" />
               <span className="hidden sm:inline">WhatsApp</span>
+            </a>
+          )}
+
+          {bxsignalsEnabled !== false && bxsignalsUrl && (
+            <a
+              href={bxsignalsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 border border-violet-400/30 shadow-sm shadow-violet-600/20 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+              title={bxsignalsButtonText || 'BXsignals'}
+            >
+              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-violet-100" />
+              <span>{bxsignalsButtonText || 'BXsignals'}</span>
             </a>
           )}
 

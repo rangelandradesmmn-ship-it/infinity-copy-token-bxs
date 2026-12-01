@@ -1073,6 +1073,51 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     '105. Autorização diária renovada à meia-noite: usuário pode compartilhar o vídeo novamente no dia seguinte'
   );
 
+  console.log('\n--- MÓDULO 27: BOTÃO BXSIGNALS NO CABEÇALHO & SUPER ADMIN ---');
+
+  // 106. Padrões da Matriz possuem URL da BXsignals https://bxsignals.com/register?ref=BXS01041, texto "BXsignals" e status ativo
+  assert(
+    initialLandingPageContent.defaultSettings.bxsignalsUrl === 'https://bxsignals.com/register?ref=BXS01041' &&
+    initialLandingPageContent.defaultSettings.bxsignalsButtonText === 'BXsignals' &&
+    initialLandingPageContent.defaultSettings.bxsignalsEnabled === true,
+    '106. Padrões da Matriz possuem URL BXsignals https://bxsignals.com/register?ref=BXS01041, texto "BXsignals" e status ativo'
+  );
+
+  // 107. Normalização garante fallback automático para o botão BXsignals quando omitido em versões anteriores
+  const normalizedBxsFallback = normalizeLandingPageContent({
+    defaultSettings: {
+      registrationUrl: 'https://exemplo.com',
+      whatsappCountryCode: '+55',
+      whatsappNumber: '11999999999',
+      whatsappMessage: 'Olá',
+    },
+  } as any);
+  assert(
+    normalizedBxsFallback.defaultSettings.bxsignalsUrl === 'https://bxsignals.com/register?ref=BXS01041' &&
+    normalizedBxsFallback.defaultSettings.bxsignalsButtonText === 'BXsignals' &&
+    normalizedBxsFallback.defaultSettings.bxsignalsEnabled === true,
+    '107. Normalização injeta com fidelidade o botão BXsignals oficial quando omitido em versões anteriores'
+  );
+
+  // 108. Super Admin personaliza a URL, texto e toggle do botão BXsignals com total flexibilidade
+  const customBxs = normalizeLandingPageContent({
+    defaultSettings: {
+      registrationUrl: 'https://exemplo.com',
+      whatsappCountryCode: '+55',
+      whatsappNumber: '11999999999',
+      whatsappMessage: 'Olá',
+      bxsignalsUrl: 'https://bxsignals.com/custom',
+      bxsignalsButtonText: 'Abrir BXsignals',
+      bxsignalsEnabled: false,
+    },
+  } as any);
+  assert(
+    customBxs.defaultSettings.bxsignalsUrl === 'https://bxsignals.com/custom' &&
+    customBxs.defaultSettings.bxsignalsButtonText === 'Abrir BXsignals' &&
+    customBxs.defaultSettings.bxsignalsEnabled === false,
+    '108. Super Admin personaliza a URL, texto e toggle do botão BXsignals com total flexibilidade'
+  );
+
   // Limpeza de teardown dos testes: remove mensagens e presenças temporárias do banco
   const testMessageIds = [
     offlinePrivateMsg?.message?.id,

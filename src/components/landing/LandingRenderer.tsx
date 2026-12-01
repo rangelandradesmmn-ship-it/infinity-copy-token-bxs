@@ -108,6 +108,17 @@ export function LandingRenderer({
 
   const simulatorEnabled = content.defaultSettings?.simulatorEnabled !== false;
 
+  // 6. Resolve BXsignals URL & button settings
+  const bxsignalsUrl = useMemo(() => {
+    return content.defaultSettings?.bxsignalsUrl || 'https://bxsignals.com/register?ref=BXS01041';
+  }, [content.defaultSettings?.bxsignalsUrl]);
+
+  const bxsignalsButtonText = useMemo(() => {
+    return content.defaultSettings?.bxsignalsButtonText || 'BXsignals';
+  }, [content.defaultSettings?.bxsignalsButtonText]);
+
+  const bxsignalsEnabled = content.defaultSettings?.bxsignalsEnabled !== false;
+
   // Page path for telemetry
   const pagePath = user ? `/p/${user.slug}` : '/';
 
@@ -188,6 +199,9 @@ export function LandingRenderer({
         simulatorUrl={simulatorUrl}
         simulatorButtonText={simulatorButtonText}
         simulatorEnabled={simulatorEnabled}
+        bxsignalsUrl={bxsignalsUrl}
+        bxsignalsButtonText={bxsignalsButtonText}
+        bxsignalsEnabled={bxsignalsEnabled}
       />
 
       <main className="flex-1">

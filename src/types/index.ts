@@ -189,6 +189,9 @@ export interface LandingPageContent {
     simulatorUrl?: string;
     simulatorButtonText?: string;
     simulatorEnabled?: boolean;
+    bxsignalsUrl?: string;
+    bxsignalsButtonText?: string;
+    bxsignalsEnabled?: boolean;
   };
   tokenRewardSettings?: TokenRewardSettings;
 }

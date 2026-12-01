@@ -413,6 +413,18 @@ export function normalizeLandingPageContent(raw: unknown): LandingPageContent {
         c.defaultSettings?.simulatorEnabled !== undefined
           ? c.defaultSettings.simulatorEnabled
           : initialLandingPageContent.defaultSettings.simulatorEnabled,
+      bxsignalsUrl:
+        c.defaultSettings?.bxsignalsUrl !== undefined
+          ? c.defaultSettings.bxsignalsUrl
+          : initialLandingPageContent.defaultSettings.bxsignalsUrl,
+      bxsignalsButtonText:
+        c.defaultSettings?.bxsignalsButtonText !== undefined
+          ? c.defaultSettings.bxsignalsButtonText
+          : initialLandingPageContent.defaultSettings.bxsignalsButtonText,
+      bxsignalsEnabled:
+        c.defaultSettings?.bxsignalsEnabled !== undefined
+          ? c.defaultSettings.bxsignalsEnabled
+          : initialLandingPageContent.defaultSettings.bxsignalsEnabled,
     },
     officialChannels: c.officialChannels
       ? { ...initialLandingPageContent.officialChannels!, ...c.officialChannels }

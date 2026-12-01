@@ -1073,17 +1073,17 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     '105. Autorização diária renovada à meia-noite: usuário pode compartilhar o vídeo novamente no dia seguinte'
   );
 
-  console.log('\n--- MÓDULO 27: BOTÃO BXSIGNALS NO CABEÇALHO & SUPER ADMIN ---');
+  console.log('\n--- MÓDULO 27: BOTÃO LIVE OFICIAL NO CABEÇALHO & SUPER ADMIN ---');
 
-  // 106. Padrões da Matriz possuem URL da BXsignals https://bxsignals.com/register?ref=BXS01041, texto "BXsignals" e status ativo
+  // 106. Padrões da Matriz possuem URL da LIVE OFICIAL https://lives-diarias-infinity-global.vercel.app/, texto "LIVE OFICIAL" e status ativo
   assert(
-    initialLandingPageContent.defaultSettings.bxsignalsUrl === 'https://bxsignals.com/register?ref=BXS01041' &&
-    initialLandingPageContent.defaultSettings.bxsignalsButtonText === 'BXsignals' &&
+    initialLandingPageContent.defaultSettings.bxsignalsUrl === 'https://lives-diarias-infinity-global.vercel.app/' &&
+    initialLandingPageContent.defaultSettings.bxsignalsButtonText === 'LIVE OFICIAL' &&
     initialLandingPageContent.defaultSettings.bxsignalsEnabled === true,
-    '106. Padrões da Matriz possuem URL BXsignals https://bxsignals.com/register?ref=BXS01041, texto "BXsignals" e status ativo'
+    '106. Padrões da Matriz possuem URL LIVE OFICIAL https://lives-diarias-infinity-global.vercel.app/, texto "LIVE OFICIAL" e status ativo'
   );
 
-  // 107. Normalização garante fallback automático para o botão BXsignals quando omitido em versões anteriores
+  // 107. Normalização garante fallback automático para o botão LIVE OFICIAL quando omitido em versões anteriores
   const normalizedBxsFallback = normalizeLandingPageContent({
     defaultSettings: {
       registrationUrl: 'https://exemplo.com',
@@ -1093,29 +1093,29 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     },
   } as any);
   assert(
-    normalizedBxsFallback.defaultSettings.bxsignalsUrl === 'https://bxsignals.com/register?ref=BXS01041' &&
-    normalizedBxsFallback.defaultSettings.bxsignalsButtonText === 'BXsignals' &&
+    normalizedBxsFallback.defaultSettings.bxsignalsUrl === 'https://lives-diarias-infinity-global.vercel.app/' &&
+    normalizedBxsFallback.defaultSettings.bxsignalsButtonText === 'LIVE OFICIAL' &&
     normalizedBxsFallback.defaultSettings.bxsignalsEnabled === true,
-    '107. Normalização injeta com fidelidade o botão BXsignals oficial quando omitido em versões anteriores'
+    '107. Normalização injeta com fidelidade o botão LIVE OFICIAL quando omitido em versões anteriores'
   );
 
-  // 108. Super Admin personaliza a URL, texto e toggle do botão BXsignals com total flexibilidade
+  // 108. Super Admin personaliza a URL, texto e toggle do botão LIVE OFICIAL com total flexibilidade
   const customBxs = normalizeLandingPageContent({
     defaultSettings: {
       registrationUrl: 'https://exemplo.com',
       whatsappCountryCode: '+55',
       whatsappNumber: '11999999999',
       whatsappMessage: 'Olá',
-      bxsignalsUrl: 'https://bxsignals.com/custom',
-      bxsignalsButtonText: 'Abrir BXsignals',
+      bxsignalsUrl: 'https://lives-diarias-infinity-global.vercel.app/sala',
+      bxsignalsButtonText: 'Assistir Live',
       bxsignalsEnabled: false,
     },
   } as any);
   assert(
-    customBxs.defaultSettings.bxsignalsUrl === 'https://bxsignals.com/custom' &&
-    customBxs.defaultSettings.bxsignalsButtonText === 'Abrir BXsignals' &&
+    customBxs.defaultSettings.bxsignalsUrl === 'https://lives-diarias-infinity-global.vercel.app/sala' &&
+    customBxs.defaultSettings.bxsignalsButtonText === 'Assistir Live' &&
     customBxs.defaultSettings.bxsignalsEnabled === false,
-    '108. Super Admin personaliza a URL, texto e toggle do botão BXsignals com total flexibilidade'
+    '108. Super Admin personaliza a URL, texto e toggle do botão LIVE OFICIAL com total flexibilidade'
   );
 
   // Limpeza de teardown dos testes: remove mensagens e presenças temporárias do banco

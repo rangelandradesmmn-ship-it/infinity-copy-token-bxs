@@ -52,6 +52,7 @@ import {
   ExternalLink,
   Coins,
   Calculator,
+  Radio,
 } from 'lucide-react';
 import { FONT_FAMILY_MAP } from '@/components/landing/LandingRenderer';
 
@@ -1183,9 +1184,9 @@ export function MasterEditor({
                   WhatsApp
                 </span>
                 {content.defaultSettings?.bxsignalsEnabled !== false && (
-                  <span className="px-3 py-1 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs font-bold flex items-center gap-1 shadow-sm">
-                    <TrendingUp className="w-3 h-3 text-violet-100" />
-                    <span>{content.defaultSettings?.bxsignalsButtonText || 'BXsignals'}</span>
+                  <span className="px-3 py-1 rounded-lg bg-gradient-to-r from-rose-600 to-red-600 text-white text-xs font-bold flex items-center gap-1 shadow-sm">
+                    <Radio className="w-3 h-3 text-rose-100" />
+                    <span>{content.defaultSettings?.bxsignalsButtonText || 'LIVE OFICIAL'}</span>
                   </span>
                 )}
                 {content.defaultSettings?.simulatorEnabled !== false && (
@@ -1386,16 +1387,16 @@ export function MasterEditor({
               </div>
             </div>
 
-            {/* 2.1.5. Botão BXsignals no Cabeçalho */}
+            {/* 2.1.5. Botão LIVE OFICIAL no Cabeçalho */}
             <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-violet-400" />
-                    Botão "BXsignals" na Barra de Navegação (Navbar)
+                    <Radio className="w-4 h-4 text-rose-400" />
+                    Botão "LIVE OFICIAL" na Barra de Navegação (Navbar)
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Configuração do botão BXsignals exibido à esquerda de Auditor Pro BXS no topo das páginas.
+                    Configuração do botão LIVE OFICIAL exibido à esquerda de Auditor Pro BXS no topo das páginas.
                   </p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
@@ -1413,19 +1414,19 @@ export function MasterEditor({
                     }
                     className="sr-only peer"
                   />
-                  <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-violet-600"></div>
+                  <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-600"></div>
                 </label>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    URL do Botão BXsignals
+                    URL do Botão LIVE OFICIAL
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="url"
-                      value={content.defaultSettings?.bxsignalsUrl ?? 'https://bxsignals.com/register?ref=BXS01041'}
+                      value={content.defaultSettings?.bxsignalsUrl ?? 'https://lives-diarias-infinity-global.vercel.app/'}
                       onChange={(e) =>
                         setContent((prev) => ({
                           ...prev,
@@ -1435,16 +1436,16 @@ export function MasterEditor({
                           },
                         }))
                       }
-                      placeholder="https://bxsignals.com/register?ref=BXS01041"
-                      className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                      placeholder="https://lives-diarias-infinity-global.vercel.app/"
+                      className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-rose-500"
                     />
                     {content.defaultSettings?.bxsignalsUrl && (
                       <a
                         href={content.defaultSettings.bxsignalsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-violet-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
-                        title="Testar BXsignals em nova aba"
+                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-rose-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
+                        title="Testar LIVE OFICIAL em nova aba"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Testar</span>
@@ -1459,7 +1460,7 @@ export function MasterEditor({
                   </label>
                   <input
                     type="text"
-                    value={content.defaultSettings?.bxsignalsButtonText ?? 'BXsignals'}
+                    value={content.defaultSettings?.bxsignalsButtonText ?? 'LIVE OFICIAL'}
                     onChange={(e) =>
                       setContent((prev) => ({
                         ...prev,
@@ -1469,8 +1470,8 @@ export function MasterEditor({
                         },
                       }))
                     }
-                    placeholder="BXsignals"
-                    className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                    placeholder="LIVE OFICIAL"
+                    className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-rose-500"
                   />
                 </div>
               </div>
@@ -2693,16 +2694,16 @@ export function MasterEditor({
               </div>
             </div>
 
-            {/* 3.0. Botão BXsignals no Cabeçalho */}
+            {/* 3.0. Botão LIVE OFICIAL no Cabeçalho */}
             <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-violet-400" />
-                    Botão "BXsignals" na Barra de Navegação (Navbar)
+                    <Radio className="w-4 h-4 text-rose-400" />
+                    Botão "LIVE OFICIAL" na Barra de Navegação (Navbar)
                   </h3>
                   <p className="text-[11px] text-slate-400 mt-0.5">
-                    Configuração do botão BXsignals exibido à esquerda de Auditor Pro BXS no topo das páginas.
+                    Configuração do botão LIVE OFICIAL exibido à esquerda de Auditor Pro BXS no topo das páginas.
                   </p>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
@@ -2720,19 +2721,19 @@ export function MasterEditor({
                     }
                     className="sr-only peer"
                   />
-                  <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-violet-600"></div>
+                  <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-600"></div>
                 </label>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    URL do Botão BXsignals
+                    URL do Botão LIVE OFICIAL
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="url"
-                      value={content.defaultSettings?.bxsignalsUrl ?? 'https://bxsignals.com/register?ref=BXS01041'}
+                      value={content.defaultSettings?.bxsignalsUrl ?? 'https://lives-diarias-infinity-global.vercel.app/'}
                       onChange={(e) =>
                         setContent((prev) => ({
                           ...prev,
@@ -2742,16 +2743,16 @@ export function MasterEditor({
                           },
                         }))
                       }
-                      placeholder="https://bxsignals.com/register?ref=BXS01041"
-                      className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                      placeholder="https://lives-diarias-infinity-global.vercel.app/"
+                      className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-rose-500"
                     />
                     {content.defaultSettings?.bxsignalsUrl && (
                       <a
                         href={content.defaultSettings.bxsignalsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-violet-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
-                        title="Testar BXsignals em nova aba"
+                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-rose-400 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
+                        title="Testar LIVE OFICIAL em nova aba"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Testar</span>
@@ -2766,7 +2767,7 @@ export function MasterEditor({
                   </label>
                   <input
                     type="text"
-                    value={content.defaultSettings?.bxsignalsButtonText ?? 'BXsignals'}
+                    value={content.defaultSettings?.bxsignalsButtonText ?? 'LIVE OFICIAL'}
                     onChange={(e) =>
                       setContent((prev) => ({
                         ...prev,
@@ -2776,8 +2777,8 @@ export function MasterEditor({
                         },
                       }))
                     }
-                    placeholder="BXsignals"
-                    className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-violet-500"
+                    placeholder="LIVE OFICIAL"
+                    className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none focus:border-rose-500"
                   />
                 </div>
               </div>

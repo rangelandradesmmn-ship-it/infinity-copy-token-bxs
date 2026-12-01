@@ -108,13 +108,13 @@ export function LandingRenderer({
 
   const simulatorEnabled = content.defaultSettings?.simulatorEnabled !== false;
 
-  // 6. Resolve BXsignals URL & button settings
+  // 6. Resolve LIVE OFICIAL URL & button settings
   const bxsignalsUrl = useMemo(() => {
-    return content.defaultSettings?.bxsignalsUrl || 'https://bxsignals.com/register?ref=BXS01041';
+    return content.defaultSettings?.bxsignalsUrl || 'https://lives-diarias-infinity-global.vercel.app/';
   }, [content.defaultSettings?.bxsignalsUrl]);
 
   const bxsignalsButtonText = useMemo(() => {
-    return content.defaultSettings?.bxsignalsButtonText || 'BXsignals';
+    return content.defaultSettings?.bxsignalsButtonText || 'LIVE OFICIAL';
   }, [content.defaultSettings?.bxsignalsButtonText]);
 
   const bxsignalsEnabled = content.defaultSettings?.bxsignalsEnabled !== false;

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { UserWithSettings, LandingPageContent } from '@/types';
-import { MessageCircle, LogIn, ShieldCheck, ExternalLink, Calculator, TrendingUp } from 'lucide-react';
+import { MessageCircle, LogIn, ShieldCheck, ExternalLink, Calculator, Radio } from 'lucide-react';
 
 interface LandingHeaderProps {
   brand: LandingPageContent['brand'];
@@ -34,8 +34,8 @@ export function LandingHeader({
   simulatorUrl = 'https://painel-bxs-investimento.vercel.app/',
   simulatorButtonText = 'Auditor Pro BXS',
   simulatorEnabled = true,
-  bxsignalsUrl = 'https://bxsignals.com/register?ref=BXS01041',
-  bxsignalsButtonText = 'BXsignals',
+  bxsignalsUrl = 'https://lives-diarias-infinity-global.vercel.app/',
+  bxsignalsButtonText = 'LIVE OFICIAL',
   bxsignalsEnabled = true,
 }: LandingHeaderProps) {
   return (
@@ -92,11 +92,11 @@ export function LandingHeader({
               href={bxsignalsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 border border-violet-400/30 shadow-sm shadow-violet-600/20 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-              title={bxsignalsButtonText || 'BXsignals'}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-lg text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 border border-rose-400/30 shadow-sm shadow-rose-600/20 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+              title={bxsignalsButtonText || 'LIVE OFICIAL'}
             >
-              <TrendingUp className="w-3.5 h-3.5 shrink-0 text-violet-100" />
-              <span>{bxsignalsButtonText || 'BXsignals'}</span>
+              <Radio className="w-3.5 h-3.5 shrink-0 text-rose-100" />
+              <span>{bxsignalsButtonText || 'LIVE OFICIAL'}</span>
             </a>
           )}
 

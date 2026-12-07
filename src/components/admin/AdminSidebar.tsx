@@ -3,52 +3,19 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { logoutUser, recordAdminHeartbeat, getCurrentSessionUserId } from '@/lib/dataService';
+import { logoutUser } from '@/lib/dataService';
 import {
   LayoutDashboard,
   Palette,
-  Users,
-  History,
   ExternalLink,
-  ShieldAlert,
   ArrowLeft,
   LogOut,
-  MessageSquare,
   Coins,
 } from 'lucide-react';
 
 export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-
-  // Keep admin presence alive across any admin page
-  React.useEffect(() => {
-    const uId = getCurrentSessionUserId();
-    if (uId) {
-      recordAdminHeartbeat(uId, true);
-    }
-    const hb = setInterval(() => {
-      const currentId = getCurrentSessionUserId();
-      if (currentId) {
-        recordAdminHeartbeat(currentId, true);
-      }
-    }, 15000);
-
-    const handleUnload = () => {
-      const currentId = getCurrentSessionUserId();
-      if (currentId) {
-        recordAdminHeartbeat(currentId, false);
-      }
-    };
-    window.addEventListener('beforeunload', handleUnload);
-    window.addEventListener('pagehide', handleUnload);
-
-    return () => {
-      clearInterval(hb);
-      window.removeEventListener('beforeunload', handleUnload);
-      window.removeEventListener('pagehide', handleUnload);
-    };
-  }, []);
 
   const handleLogout = async () => {
     await logoutUser();
@@ -66,12 +33,6 @@ export function AdminSidebar() {
       label: 'Recompensas BXS',
       href: '/admin#rewards',
       icon: Coins,
-      active: false,
-    },
-    {
-      label: 'Chat & Moderação',
-      href: '/admin#chat',
-      icon: MessageSquare,
       active: false,
     },
     {

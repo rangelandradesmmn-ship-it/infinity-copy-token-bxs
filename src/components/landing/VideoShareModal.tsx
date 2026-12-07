@@ -6,7 +6,8 @@ import { VideoItem, UserWithSettings, TokenRewardSettings } from '@/types';
 import {
   recordVideoShareVerification,
   getCurrentSessionUser,
-  getChatVisitorAuth,
+  getCurrentSessionUserId,
+  getRewardVisitorAuth,
   canUserShareVideoToday,
 } from '@/lib/dataService';
 import {
@@ -60,12 +61,15 @@ export function VideoShareModal({
         let uId = user?.id;
         let uEmail = user?.email;
         if (!uId) {
-          const session = await getCurrentSessionUser();
-          if (session) {
-            uId = session.id;
-            uEmail = session.email;
+          const sessionId = getCurrentSessionUserId();
+          if (sessionId) {
+            const session = await getCurrentSessionUser();
+            if (session) {
+              uId = session.id;
+              uEmail = session.email;
+            }
           } else {
-            const visitor = getChatVisitorAuth();
+            const visitor = getRewardVisitorAuth();
             if (visitor) {
               uId = visitor.id;
               uEmail = visitor.email;
@@ -191,13 +195,16 @@ export function VideoShareModal({
     let targetUserEmail = user?.email;
 
     if (!targetUserId) {
-      const session = await getCurrentSessionUser();
-      if (session) {
-        targetUserId = session.id;
-        targetUserName = session.name;
-        targetUserEmail = session.email;
+      const sessionId = getCurrentSessionUserId();
+      if (sessionId) {
+        const session = await getCurrentSessionUser();
+        if (session) {
+          targetUserId = session.id;
+          targetUserName = session.name;
+          targetUserEmail = session.email;
+        }
       } else {
-        const visitor = getChatVisitorAuth();
+        const visitor = getRewardVisitorAuth();
         if (visitor) {
           targetUserId = visitor.id;
           targetUserName = visitor.name;

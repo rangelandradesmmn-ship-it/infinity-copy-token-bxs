@@ -7,7 +7,8 @@ import { VideoShareModal } from './VideoShareModal';
 import {
   getUserTodayShares,
   getCurrentSessionUser,
-  getChatVisitorAuth,
+  getCurrentSessionUserId,
+  getRewardVisitorAuth,
 } from '@/lib/dataService';
 import { Share2, Coins, Sparkles, CheckCircle, Clock } from 'lucide-react';
 
@@ -39,12 +40,16 @@ export function VideosSection({
       let uId = user?.id;
       let uEmail = user?.email;
       if (!uId) {
-        const session = await getCurrentSessionUser();
-        if (session) {
-          uId = session.id;
-          uEmail = session.email;
+        // Avoid querying Supabase for anonymous visitors who are not logged in and never shared
+        const sessionId = getCurrentSessionUserId();
+        if (sessionId) {
+          const session = await getCurrentSessionUser();
+          if (session) {
+            uId = session.id;
+            uEmail = session.email;
+          }
         } else {
-          const visitor = getChatVisitorAuth();
+          const visitor = getRewardVisitorAuth();
           if (visitor) {
             uId = visitor.id;
             uEmail = visitor.email;

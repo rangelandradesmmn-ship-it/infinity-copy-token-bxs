@@ -16,7 +16,6 @@ import { FaqSection } from './FaqSection';
 import { TokenChartSection } from './TokenChartSection';
 import { CtaBannerSection } from './CtaBannerSection';
 import { FooterSection } from './FooterSection';
-import { LandingChatWidget } from './LandingChatWidget';
 
 interface LandingRendererProps {
   content: LandingPageContent;
@@ -297,11 +296,6 @@ export function LandingRenderer({
         backofficeUrl={backofficeUrl}
         backofficeButtonText={backofficeButtonText}
         backofficeEnabled={backofficeEnabled}
-      />
-
-      {/* Online Chat Widget & Direct Support */}
-      <LandingChatWidget
-        customSettings={content.chatSettings}
       />
     </div>
   );

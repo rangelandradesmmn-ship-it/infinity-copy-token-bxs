@@ -9,12 +9,7 @@ import {
   AdminDashboardMetrics,
   UserMetrics,
   UserStatus,
-  ChatMessage,
-  ChatSettings,
-  UserChatRestriction,
   ChatVisitorAuth,
-  ChatParticipant,
-  ChatUserRole,
   TokenRewardSettings,
   VideoShareRecord,
   TokenWithdrawalRequest,
@@ -48,16 +43,70 @@ const STORAGE_KEYS = {
   AUDIT: 'clonelp_audit_logs',
   SESSION_USER: 'clonelp_current_user_id',
   PASSWORDS: 'clonelp_passwords',
-  CHAT_MESSAGES: 'clonelp_chat_messages',
-  CHAT_SETTINGS: 'clonelp_chat_settings',
-  CHAT_RESTRICTIONS: 'clonelp_chat_restrictions',
-  ADMIN_PRESENCE: 'clonelp_admin_presence',
-  CHAT_VISITOR_AUTH: 'clonelp_chat_visitor_auth',
-  CHAT_PARTICIPANTS: 'clonelp_chat_participants',
+  REWARD_VISITOR_AUTH: 'clonelp_chat_visitor_auth',
   TOKEN_REWARD_SETTINGS: 'clonelp_token_reward_settings',
   TOKEN_SHARES: 'clonelp_token_shares',
   TOKEN_WITHDRAWALS: 'clonelp_token_withdrawals',
 };
+
+// Cloud error tracking & lightweight TTL caches to minimize Supabase egress
+let lastCloudErrorMessage: string | null = null;
+let publishedPageCache: {
+  data: { content: LandingPageContent; versionNumber: number; publishedAt?: string };
+  fetchedAt: number;
+} | null = null;
+let rewardSettingsCache: { data: TokenRewardSettings; fetchedAt: number } | null = null;
+
+const PUBLISHED_CACHE_TTL_MS = 60 * 1000;
+const REWARD_SETTINGS_CACHE_TTL_MS = 30 * 1000;
+
+function recordSupabaseError(error: { message?: string } | null | undefined): void {
+  if (!error?.message) return;
+  lastCloudErrorMessage = error.message;
+}
+
+export function clearCloudServiceError(): void {
+  lastCloudErrorMessage = null;
+}
+
+export function getCloudServiceError(): string | null {
+  return lastCloudErrorMessage;
+}
+
+export function isCloudQuotaExceeded(): boolean {
+  if (!lastCloudErrorMessage) return false;
+  const msg = lastCloudErrorMessage.toLowerCase();
+  return msg.includes('exceed_egress_quota') || msg.includes('restricted');
+}
+
+function invalidatePublishedCaches(): void {
+  publishedPageCache = null;
+  rewardSettingsCache = null;
+}
+
+function cacheUserLocally(profile: UserProfile, settings?: UserLandingSettings): void {
+  try {
+    const localUsers = getLocalItem<UserProfile[]>(STORAGE_KEYS.USERS, seedUsers);
+    const idx = localUsers.findIndex((u) => u.id === profile.id);
+    if (idx >= 0) {
+      localUsers[idx] = { ...localUsers[idx], ...profile };
+    } else {
+      localUsers.push(profile);
+    }
+    setLocalItem(STORAGE_KEYS.USERS, localUsers);
+
+    if (settings) {
+      const localSettings = getLocalItem<Record<string, UserLandingSettings>>(
+        STORAGE_KEYS.SETTINGS,
+        seedUserSettings
+      );
+      localSettings[profile.id] = settings;
+      setLocalItem(STORAGE_KEYS.SETTINGS, localSettings);
+    }
+  } catch {
+    // non-blocking
+  }
+}
 
 const TEST_USER_IDS = new Set(['admin-uuid-0001', 'user-uuid-0001', 'user-uuid-0002', 'user-uuid-0003']);
 const TEST_USER_EMAILS = new Set(['admin@saas.com', 'joao@parceiro.com', 'maria@parceiro.com', 'carlos@parceiro.com']);
@@ -190,19 +239,10 @@ export function setCurrentSessionUserId(userId: string): void {
 }
 
 export async function logoutUser(): Promise<void> {
-  const currentId = getCurrentSessionUserId();
-
   if (typeof window !== 'undefined') {
     localStorage.removeItem(STORAGE_KEYS.SESSION_USER);
-    localStorage.removeItem(STORAGE_KEYS.ADMIN_PRESENCE);
-    const localSettings = getLocalItem<ChatSettings>(STORAGE_KEYS.CHAT_SETTINGS, initialChatSettings);
-    setLocalItem(STORAGE_KEYS.CHAT_SETTINGS, { ...localSettings, adminOnline: false });
   } else {
     memoryStorage.delete(STORAGE_KEYS.SESSION_USER);
-  }
-
-  if (currentId) {
-    await recordAdminHeartbeatAsync(currentId, false);
   }
 }
 
@@ -224,18 +264,75 @@ export async function authenticateUser(
     return { success: false, message: 'Por favor, preencha o e-mail e a senha.' };
   }
 
-  const allUsers = await getAllUsers();
-  const user = allUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+  let user: UserWithSettings | undefined;
+  let cloudFailed = false;
+
+  if (isSupabaseConfigured() && supabase) {
+    // Query only the single matching user instead of downloading all users & Base64 photos
+    const { data: profile, error: profErr } = await supabase
+      .from('profiles')
+      .select('id, name, email, role, status, slug, password, created_at, updated_at')
+      .ilike('email', cleanEmail)
+      .limit(1)
+      .maybeSingle();
+
+    if (profErr) {
+      cloudFailed = true;
+      recordSupabaseError(profErr);
+    } else {
+      clearCloudServiceError();
+      if (profile && !profile.email.startsWith('deleted_') && !profile.slug.startsWith('deleted_')) {
+        const { data: settings } = await supabase
+          .from('user_landing_settings')
+          .select('*')
+          .eq('user_id', profile.id)
+          .maybeSingle();
+
+        user = {
+          ...(profile as UserProfile),
+          settings: settings || undefined,
+        };
+        cacheUserLocally(profile as UserProfile, settings || undefined);
+      }
+    }
+  }
+
+  // Fallback to local / seed users when Supabase is unconfigured or unreachable
+  if (!user && (!isSupabaseConfigured() || cloudFailed)) {
+    const localUsers = getLocalItem<UserProfile[]>(STORAGE_KEYS.USERS, seedUsers);
+    const localMatch = localUsers.find(
+      (u) =>
+        u.email.toLowerCase() === cleanEmail &&
+        !u.email.startsWith('deleted_') &&
+        !u.slug.startsWith('deleted_')
+    );
+    if (localMatch) {
+      const allSettings = getLocalItem<Record<string, UserLandingSettings>>(
+        STORAGE_KEYS.SETTINGS,
+        seedUserSettings
+      );
+      user = {
+        ...localMatch,
+        settings: allSettings[localMatch.id],
+      };
+    }
+  }
 
   if (!user) {
     if (cleanEmail === 'admin@saas.com' && (cleanPassword === 'admin123' || cleanPassword === 'senha123456')) {
-      const rangel = allUsers.find((u) => u.email.toLowerCase() === 'rangelandradesmmn@gmail.com') || seedRangelUser;
+      const rangel = await getUserById('user-rangel-0001') || seedRangelUser;
       setCurrentSessionUserId(rangel.id);
-      recordAdminHeartbeat(rangel.id, true);
       return {
         success: true,
         user: rangel,
         message: 'Autenticação realizada com sucesso!',
+      };
+    }
+    if (cloudFailed && isCloudQuotaExceeded()) {
+      return {
+        success: false,
+        message:
+          'O banco de dados Supabase está temporariamente restrito por limite de tráfego (exceed_egress_quota). Restaure a cota no painel do Supabase para acessar todas as contas.',
       };
     }
     return {
@@ -273,9 +370,6 @@ export async function authenticateUser(
 
   // Set active session in local storage
   setCurrentSessionUserId(user.id);
-  if (user.role === 'admin') {
-    recordAdminHeartbeat(user.id, true);
-  }
 
   return {
     success: true,
@@ -301,8 +395,7 @@ export async function updateUserPassword(
   }
 
   initLocalDatabase();
-  const allUsers = await getAllUsers();
-  const targetUser = allUsers.find((u) => u.id === userId);
+  const targetUser = await getUserById(userId);
   if (!targetUser) {
     return { success: false, message: 'Usuário não encontrado.' };
   }
@@ -314,8 +407,14 @@ export async function updateUserPassword(
   passwords[userId] = cleanPassword;
   setLocalItem(STORAGE_KEYS.PASSWORDS, passwords);
 
-  targetUser.password = cleanPassword;
-  setLocalItem(STORAGE_KEYS.USERS, allUsers);
+  const localUsers = getLocalItem<UserProfile[]>(STORAGE_KEYS.USERS, seedUsers);
+  const idx = localUsers.findIndex((u) => u.id === userId);
+  if (idx >= 0) {
+    localUsers[idx].password = cleanPassword;
+  } else {
+    localUsers.push({ ...targetUser, password: cleanPassword });
+  }
+  setLocalItem(STORAGE_KEYS.USERS, localUsers);
 
   if (isSupabaseConfigured() && supabase) {
     const { error: supaErr } = await supabase
@@ -444,10 +543,14 @@ export async function getPublishedLandingPage(): Promise<{
   versionNumber: number;
   publishedAt?: string;
 }> {
+  if (publishedPageCache && Date.now() - publishedPageCache.fetchedAt < PUBLISHED_CACHE_TTL_MS) {
+    return publishedPageCache.data;
+  }
+
   if (isSupabaseConfigured() && supabase) {
     const { data, error } = await supabase
       .from('landing_page_versions')
-      .select('*')
+      .select('id, version_number, content_json, published_at')
       .eq('status', 'published')
       .gt('version_number', 0)
       .order('published_at', { ascending: false, nullsFirst: false })
@@ -455,12 +558,17 @@ export async function getPublishedLandingPage(): Promise<{
       .limit(1)
       .maybeSingle();
 
-    if (!error && data && data.content_json) {
-      return {
+    if (error) {
+      recordSupabaseError(error);
+    } else if (data && data.content_json) {
+      clearCloudServiceError();
+      const result = {
         content: normalizeLandingPageContent(data.content_json),
         versionNumber: data.version_number,
         publishedAt: data.published_at,
       };
+      publishedPageCache = { data: result, fetchedAt: Date.now() };
+      return result;
     }
   }
 
@@ -649,6 +757,7 @@ export async function publishLandingPage(
   content: LandingPageContent,
   adminId: string
 ): Promise<{ success: boolean; versionNumber: number; message: string }> {
+  invalidatePublishedCaches();
   const publishedAt = new Date().toISOString();
 
   // Preserva as configurações ativas de estoque e recompensas para não sobrescrever o estoque real
@@ -775,13 +884,16 @@ export async function publishLandingPage(
 
 export async function getLandingPageVersions(): Promise<LandingPageVersion[]> {
   if (isSupabaseConfigured() && supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('landing_page_versions')
-      .select('*')
+      .select('id, version_number, content_json, status, created_by, created_at, published_at')
       .eq('status', 'published')
       .gt('version_number', 0)
-      .order('version_number', { ascending: false });
-    if (data) {
+      .order('version_number', { ascending: false })
+      .limit(10);
+    if (error) {
+      recordSupabaseError(error);
+    } else if (data) {
       return (data as LandingPageVersion[]).map((v) => ({
         ...v,
         content_json: normalizeLandingPageContent(v.content_json),
@@ -834,56 +946,77 @@ export async function restoreLandingPageVersion(
 
 export async function getUserBySlug(slug: string): Promise<UserWithSettings | null> {
   const cleanSlug = slug.toLowerCase().trim();
+  let cloudFailed = false;
 
   if (isSupabaseConfigured() && supabase) {
-    let { data: profile } = await supabase
+    let { data: profile, error: slugErr } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, name, email, role, status, slug, password, created_at, updated_at')
       .eq('slug', cleanSlug)
-      .single();
+      .maybeSingle();
 
-    if (!profile && (cleanSlug === 'cadastro' || cleanSlug === 'rangel' || cleanSlug === 'master' || cleanSlug === 'admin')) {
-      const { data: rangel } = await supabase
+    if (slugErr) {
+      cloudFailed = true;
+      recordSupabaseError(slugErr);
+    }
+
+    if (!cloudFailed && !profile && (cleanSlug === 'cadastro' || cleanSlug === 'rangel' || cleanSlug === 'master' || cleanSlug === 'admin')) {
+      const { data: rangel, error: rangelErr } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, name, email, role, status, slug, password, created_at, updated_at')
         .eq('email', 'rangelandradesmmn@gmail.com')
-        .single();
-      profile = rangel;
+        .maybeSingle();
+      if (rangelErr) {
+        cloudFailed = true;
+        recordSupabaseError(rangelErr);
+      } else {
+        profile = rangel;
+      }
     }
 
-    if (!profile && (cleanSlug === 'jorge' || cleanSlug === 'jorge-carvalho' || cleanSlug === 'jorgecarvalho')) {
-      const { data: jorge } = await supabase
+    if (!cloudFailed && !profile && (cleanSlug === 'jorge' || cleanSlug === 'jorge-carvalho' || cleanSlug === 'jorgecarvalho')) {
+      const { data: jorge, error: jorgeErr } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, name, email, role, status, slug, password, created_at, updated_at')
         .ilike('name', '%jorge%')
-        .single();
-      profile = jorge;
+        .maybeSingle();
+      if (jorgeErr) {
+        cloudFailed = true;
+        recordSupabaseError(jorgeErr);
+      } else {
+        profile = jorge;
+      }
     }
 
-    if (!profile) return null;
+    if (!cloudFailed) {
+      clearCloudServiceError();
+      if (!profile) return null;
 
-    if (
-      profile.email.startsWith('deleted_') ||
-      profile.slug.startsWith('deleted_') ||
-      profile.name.startsWith('[Excluído]') ||
-      profile.name.startsWith('[DELETED]')
-    ) {
-      return null;
+      if (
+        profile.email.startsWith('deleted_') ||
+        profile.slug.startsWith('deleted_') ||
+        profile.name.startsWith('[Excluído]') ||
+        profile.name.startsWith('[DELETED]')
+      ) {
+        return null;
+      }
+
+      const { data: settings } = await supabase
+        .from('user_landing_settings')
+        .select('*')
+        .eq('user_id', profile.id)
+        .maybeSingle();
+
+      cacheUserLocally(profile as UserProfile, settings || undefined);
+
+      return {
+        ...(profile as UserProfile),
+        settings: settings || undefined,
+      };
     }
-
-    const { data: settings } = await supabase
-      .from('user_landing_settings')
-      .select('*')
-      .eq('user_id', profile.id)
-      .single();
-
-    return {
-      ...(profile as UserProfile),
-      settings: settings || undefined,
-    };
   }
 
-  // Local fallback
+  // Local fallback (when Supabase is unconfigured or restricted)
   initLocalDatabase();
   const users = getLocalItem<UserProfile[]>(STORAGE_KEYS.USERS, seedUsers);
   let profile = users.find((u) => u.slug.toLowerCase() === cleanSlug);
@@ -917,34 +1050,44 @@ export async function getUserBySlug(slug: string): Promise<UserWithSettings | nu
 }
 
 export async function getUserById(userId: string): Promise<UserWithSettings | null> {
+  let cloudFailed = false;
+
   if (isSupabaseConfigured() && supabase) {
-    const { data: profile } = await supabase
+    const { data: profile, error: idErr } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, name, email, role, status, slug, password, created_at, updated_at')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
 
-    if (!profile) return null;
+    if (idErr) {
+      cloudFailed = true;
+      recordSupabaseError(idErr);
+    } else {
+      clearCloudServiceError();
+      if (!profile) return null;
 
-    if (
-      profile.email.startsWith('deleted_') ||
-      profile.slug.startsWith('deleted_') ||
-      profile.name.startsWith('[Excluído]') ||
-      profile.name.startsWith('[DELETED]')
-    ) {
-      return null;
+      if (
+        profile.email.startsWith('deleted_') ||
+        profile.slug.startsWith('deleted_') ||
+        profile.name.startsWith('[Excluído]') ||
+        profile.name.startsWith('[DELETED]')
+      ) {
+        return null;
+      }
+
+      const { data: settings } = await supabase
+        .from('user_landing_settings')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      cacheUserLocally(profile as UserProfile, settings || undefined);
+
+      return {
+        ...(profile as UserProfile),
+        settings: settings || undefined,
+      };
     }
-
-    const { data: settings } = await supabase
-      .from('user_landing_settings')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
-
-    return {
-      ...(profile as UserProfile),
-      settings: settings || undefined,
-    };
   }
 
   // Local fallback
@@ -972,52 +1115,69 @@ export async function getUserById(userId: string): Promise<UserWithSettings | nu
   };
 }
 
-export async function getAllUsers(): Promise<UserWithSettings[]> {
+export async function getAllUsers(options?: { includeSettings?: boolean }): Promise<UserWithSettings[]> {
+  const includeSettings = options?.includeSettings !== false;
+  let cloudFailed = false;
+
   if (isSupabaseConfigured() && supabase) {
-    const { data: profiles } = await supabase
+    const { data: profiles, error: profErr } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, name, email, role, status, slug, created_at, updated_at')
       .order('created_at', { ascending: false });
 
-    if (!profiles) return [];
+    if (profErr) {
+      cloudFailed = true;
+      recordSupabaseError(profErr);
+    } else if (profiles) {
+      clearCloudServiceError();
+      let settingsMap = new Map<string, UserLandingSettings>();
 
-    const { data: allSettings } = await supabase.from('user_landing_settings').select('*');
-    const settingsMap = new Map((allSettings || []).map((s) => [s.user_id, s]));
+      if (includeSettings) {
+        // Select settings without unbounded Base64 blobs unless needed, or fetch metadata columns
+        const { data: allSettings } = await supabase
+          .from('user_landing_settings')
+          .select('id, user_id, registration_url, whatsapp_country_code, whatsapp_number, whatsapp_message, updated_at');
+        settingsMap = new Map((allSettings || []).map((s: any) => [s.user_id, s as UserLandingSettings]));
+      }
 
-    return profiles
+      return profiles
+        .filter(
+          (p) =>
+            !p.email.startsWith('deleted_') &&
+            !p.slug.startsWith('deleted_') &&
+            !p.name.startsWith('[Excluído]') &&
+            !p.name.startsWith('[DELETED]')
+        )
+        .map((p) => ({
+          ...(p as UserProfile),
+          settings: settingsMap.get(p.id),
+        }));
+    }
+  }
+
+  // Local fallback (when Supabase is unconfigured or restricted)
+  if (!isSupabaseConfigured() || cloudFailed) {
+    initLocalDatabase();
+    const users = getLocalItem<UserProfile[]>(STORAGE_KEYS.USERS, seedUsers);
+    const allSettings = includeSettings
+      ? getLocalItem<Record<string, UserLandingSettings>>(STORAGE_KEYS.SETTINGS, seedUserSettings)
+      : {};
+
+    return users
       .filter(
-        (p) =>
-          !p.email.startsWith('deleted_') &&
-          !p.slug.startsWith('deleted_') &&
-          !p.name.startsWith('[Excluído]') &&
-          !p.name.startsWith('[DELETED]')
+        (u) =>
+          !u.email.startsWith('deleted_') &&
+          !u.slug.startsWith('deleted_') &&
+          !u.name.startsWith('[Excluído]') &&
+          !u.name.startsWith('[DELETED]')
       )
-      .map((p) => ({
-        ...(p as UserProfile),
-        settings: settingsMap.get(p.id),
+      .map((u) => ({
+        ...u,
+        settings: allSettings[u.id],
       }));
   }
 
-  // Local fallback
-  initLocalDatabase();
-  const users = getLocalItem<UserProfile[]>(STORAGE_KEYS.USERS, seedUsers);
-  const allSettings = getLocalItem<Record<string, UserLandingSettings>>(
-    STORAGE_KEYS.SETTINGS,
-    seedUserSettings
-  );
-
-  return users
-    .filter(
-      (u) =>
-        !u.email.startsWith('deleted_') &&
-        !u.slug.startsWith('deleted_') &&
-        !u.name.startsWith('[Excluído]') &&
-        !u.name.startsWith('[DELETED]')
-    )
-    .map((u) => ({
-      ...u,
-      settings: allSettings[u.id],
-    }));
+  return [];
 }
 
 // -------------------------------------------------------------
@@ -1119,8 +1279,7 @@ export async function updateAllowedUserPersonalization(
     }
 
     // Sync admin changes to master defaults so root landing page is in sync
-    const allUsers = await getAllUsers();
-    const currUser = allUsers.find((u) => u.id === userId);
+    const currUser = await getUserById(userId);
     if (currUser?.role === 'admin' || currUser?.email === 'rangelandradesmmn@gmail.com') {
       try {
         const published = await getPublishedLandingPage();
@@ -1342,31 +1501,13 @@ export async function deleteUserPermanently(
   // 3. Purge across Supabase Tables
   if (isSupabaseConfigured() && supabase) {
     try {
-      // 3.1. Delete chat messages (both public & private where user is sender or recipient)
-      await supabase
-        .from('chat_messages')
-        .delete()
-        .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`);
-
-      // 3.2. Delete chat participants
-      await supabase
-        .from('chat_participants')
-        .delete()
-        .eq('id', userId);
-
-      // 3.3. Delete chat restrictions (mutes)
-      await supabase
-        .from('chat_restrictions')
-        .delete()
-        .eq('user_id', userId);
-
-      // 3.4. Delete landing events (events belonging to this user or their exclusive slug)
+      // 3.1. Delete landing events (events belonging to this user or their exclusive slug)
       await supabase
         .from('landing_events')
         .delete()
         .or(`user_id.eq.${userId},page_path.eq./p/${userSlug}`);
 
-      // 3.5. Delete user landing settings (affiliate links, whatsapp, etc.)
+      // 3.2. Delete user landing settings (affiliate links, whatsapp, etc.)
       await supabase
         .from('user_landing_settings')
         .delete()
@@ -1450,29 +1591,6 @@ export async function deleteUserPermanently(
     (e) => e.user_id !== userId && e.page_path !== `/p/${userSlug}`
   );
   setLocalItem(STORAGE_KEYS.EVENTS, updatedEvents);
-
-  // Chat Messages
-  const localChatMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, []);
-  const updatedChatMessages = localChatMessages.filter(
-    (m) => m.sender_id !== userId && m.recipient_id !== userId
-  );
-  setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, updatedChatMessages);
-
-  // Chat Restrictions
-  const localRestrictions = getLocalItem<UserChatRestriction[]>(
-    STORAGE_KEYS.CHAT_RESTRICTIONS,
-    []
-  );
-  const updatedRestrictions = localRestrictions.filter((r) => r.userId !== userId);
-  setLocalItem(STORAGE_KEYS.CHAT_RESTRICTIONS, updatedRestrictions);
-
-  // Chat Participants
-  const localParticipants = getLocalItem<ChatParticipant[]>(
-    STORAGE_KEYS.CHAT_PARTICIPANTS,
-    []
-  );
-  const updatedParticipants = localParticipants.filter((p) => p.id !== userId);
-  setLocalItem(STORAGE_KEYS.CHAT_PARTICIPANTS, updatedParticipants);
 
   // Reset session if currently impersonating or logged in as this user
   const currentSessionUserId = getLocalItem<string>(STORAGE_KEYS.SESSION_USER, '');
@@ -1568,30 +1686,7 @@ export async function deleteMultipleUsersPermanently(
   // 1. Purge across Supabase
   if (isSupabaseConfigured() && supabase) {
     try {
-      // 1.1. Delete chat messages
-      await supabase
-        .from('chat_messages')
-        .delete()
-        .in('sender_id', validIds);
-
-      await supabase
-        .from('chat_messages')
-        .delete()
-        .in('recipient_id', validIds);
-
-      // 1.2. Delete chat participants
-      await supabase
-        .from('chat_participants')
-        .delete()
-        .in('id', validIds);
-
-      // 1.3. Delete chat restrictions
-      await supabase
-        .from('chat_restrictions')
-        .delete()
-        .in('user_id', validIds);
-
-      // 1.4. Delete landing events
+      // 1.1. Delete landing events
       await supabase
         .from('landing_events')
         .delete()
@@ -1695,29 +1790,6 @@ export async function deleteMultipleUsersPermanently(
   );
   setLocalItem(STORAGE_KEYS.EVENTS, remainingEvents);
 
-  // Chat Messages
-  const localChatMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, []);
-  const remainingChatMessages = localChatMessages.filter(
-    (m) => !validIdsSet.has(m.sender_id) && (!m.recipient_id || !validIdsSet.has(m.recipient_id))
-  );
-  setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, remainingChatMessages);
-
-  // Chat Restrictions
-  const localRestrictions = getLocalItem<UserChatRestriction[]>(
-    STORAGE_KEYS.CHAT_RESTRICTIONS,
-    []
-  );
-  const remainingRestrictions = localRestrictions.filter((r) => !validIdsSet.has(r.userId));
-  setLocalItem(STORAGE_KEYS.CHAT_RESTRICTIONS, remainingRestrictions);
-
-  // Chat Participants
-  const localParticipants = getLocalItem<ChatParticipant[]>(
-    STORAGE_KEYS.CHAT_PARTICIPANTS,
-    []
-  );
-  const remainingParticipants = localParticipants.filter((p) => !validIdsSet.has(p.id));
-  setLocalItem(STORAGE_KEYS.CHAT_PARTICIPANTS, remainingParticipants);
-
   // Reset session user if it matches any deleted user
   const currentSessionUserId = getLocalItem<string>(STORAGE_KEYS.SESSION_USER, '');
   if (validIdsSet.has(currentSessionUserId)) {
@@ -1789,13 +1861,12 @@ export async function getAuditLogs(): Promise<AdminAuditLog[]> {
 export async function recordLandingEvent(
   event: Omit<LandingEvent, 'id' | 'created_at'>
 ): Promise<void> {
-  // Deduplicate rapid view spam via session storage
+  // Deduplicate view spam via session storage (5-minute window to minimize DB writes/egress)
   if (typeof window !== 'undefined' && event.event_type === 'page_view') {
     const dedupKey = `viewed_${event.page_path}`;
     const lastView = sessionStorage.getItem(dedupKey);
     const now = Date.now();
-    if (lastView && now - Number(lastView) < 60000) {
-      // viewed less than 1 minute ago in this browser session
+    if (lastView && now - Number(lastView) < 300000) {
       return;
     }
     sessionStorage.setItem(dedupKey, String(now));
@@ -1808,7 +1879,9 @@ export async function recordLandingEvent(
   };
 
   if (isSupabaseConfigured() && supabase) {
-    await supabase.from('landing_events').insert(newEvent);
+    try {
+      await supabase.from('landing_events').insert(newEvent);
+    } catch {}
     return;
   }
 
@@ -1820,25 +1893,29 @@ export async function recordLandingEvent(
 
 export async function getUserMetrics(userId: string): Promise<UserMetrics> {
   if (isSupabaseConfigured() && supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('landing_events')
-      .select('event_type, page_path, metadata')
-      .eq('user_id', userId);
+      .select('event_type, page_path')
+      .eq('user_id', userId)
+      .neq('page_path', '/chat')
+      .limit(1000);
 
-    const validEvents = (data || []).filter(
-      (e: any) => e.page_path !== '/chat' && !e.metadata?.is_chat_presence
-    );
-    const views = validEvents.filter((e: any) => e.event_type === 'page_view').length;
-    const regClicks = validEvents.filter((e: any) => e.event_type === 'registration_click').length;
-    const waClicks = validEvents.filter((e: any) => e.event_type === 'whatsapp_click').length;
-    const ctr = views > 0 ? Number(((regClicks / views) * 100).toFixed(1)) : 0;
+    if (!error && data) {
+      const validEvents = data.filter(
+        (e: any) => !String(e.page_path || '').startsWith('/reward')
+      );
+      const views = validEvents.filter((e: any) => e.event_type === 'page_view').length;
+      const regClicks = validEvents.filter((e: any) => e.event_type === 'registration_click').length;
+      const waClicks = validEvents.filter((e: any) => e.event_type === 'whatsapp_click').length;
+      const ctr = views > 0 ? Number(((regClicks / views) * 100).toFixed(1)) : 0;
 
-    return {
-      total_views: views,
-      registration_clicks: regClicks,
-      whatsapp_clicks: waClicks,
-      ctr,
-    };
+      return {
+        total_views: views,
+        registration_clicks: regClicks,
+        whatsapp_clicks: waClicks,
+        ctr,
+      };
+    }
   }
 
   initLocalDatabase();
@@ -1861,7 +1938,7 @@ export async function getUserMetrics(userId: string): Promise<UserMetrics> {
 }
 
 export async function getAdminDashboardMetrics(): Promise<AdminDashboardMetrics> {
-  const users = await getAllUsers();
+  const users = await getAllUsers({ includeSettings: false });
   const regularUsers = users.filter((u) => u.role !== 'admin');
 
   const activeCount = regularUsers.filter((u) => u.status === 'active').length;
@@ -1869,17 +1946,23 @@ export async function getAdminDashboardMetrics(): Promise<AdminDashboardMetrics>
 
   let allEvents: LandingEvent[] = [];
   if (isSupabaseConfigured() && supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('landing_events')
-      .select('*')
-      .order('created_at', { ascending: false });
-    allEvents = (data || []) as LandingEvent[];
+      .select('id, user_id, event_type, page_path, created_at')
+      .neq('page_path', '/chat')
+      .in('event_type', ['page_view', 'registration_click', 'whatsapp_click'])
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    if (!error && data) {
+      allEvents = (data as LandingEvent[]).filter(
+        (e) => !String(e.page_path || '').startsWith('/reward')
+      );
+    }
   } else {
     initLocalDatabase();
     allEvents = getLocalItem<LandingEvent[]>(STORAGE_KEYS.EVENTS, seedEvents);
   }
 
-  // Filter landing events strictly for landing page visits (exclude internal chat presence heartbeats)
   const landingEvents = allEvents.filter(
     (e) => e.page_path !== '/chat' && !e.metadata?.is_chat_presence
   );
@@ -1929,7 +2012,7 @@ export async function registerNewUser(
   password?: string
 ): Promise<{ success: boolean; user?: UserWithSettings; message: string }> {
   initLocalDatabase();
-  const users = await getAllUsers();
+  const users = await getAllUsers({ includeSettings: false });
 
   // Check email
   const existingEmail = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
@@ -2010,131 +2093,18 @@ export async function registerNewUser(
 }
 
 // -------------------------------------------------------------
-// Live Chat & Moderation System
+// Local Visitor Identity (Used by Token BXS Video Share Reward)
 // -------------------------------------------------------------
 
-export const initialChatSettings: ChatSettings = {
-  enabled: true,
-  title: 'Chat da Comunidade & Suporte',
-  subtitle: 'Bate-papo ao vivo entre membros e atendimento com a moderação.',
-  welcomeMessage:
-    'Olá! Seja bem-vindo ao bate-papo oficial da Infinity Copy. Converse com os membros ou envie uma mensagem no privado do administrador.',
-  adminOnline: false,
-  manualOverride: 'auto',
-  slowModeSeconds: 0,
-  pinnedMessage: '🚀 Apresentações do projeto de Segunda a Sexta às 20h na nossa sala do Google Meet!',
-};
-
-export const initialChatMessages: ChatMessage[] = [
-  {
-    id: 'msg-welcome-001',
-    sender_id: 'user-rangel-0001',
-    sender_name: 'Rangel Andrade',
-    sender_role: 'admin',
-    content: 'Sejam todos bem-vindos ao bate-papo oficial da nossa comunidade! Fiquem à vontade para tirar dúvidas e interagir.',
-    type: 'public',
-    is_pinned: true,
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-  },
-  {
-    id: 'msg-welcome-002',
-    sender_id: 'user-jorge-0001',
-    sender_name: 'Jorge Carvalho',
-    sender_role: 'partner',
-    content: 'Excelente projeto! Os resultados diários e a automação do copy estão superando todas as expectativas.',
-    type: 'public',
-    created_at: new Date(Date.now() - 1800000).toISOString(),
-  },
-];
-
-// 1. Admin Presence & Heartbeat
-export function recordAdminHeartbeat(adminId: string, isOnline: boolean = true): void {
-  const now = new Date().toISOString();
-  const presence = {
-    adminId,
-    isOnline,
-    lastSeen: now,
-  };
-  setLocalItem(STORAGE_KEYS.ADMIN_PRESENCE, presence);
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      Promise.resolve(
-        supabase
-          .from('chat_settings')
-          .update({
-            admin_online: isOnline,
-            admin_last_seen: now,
-            updated_at: now,
-          })
-          .eq('id', 'chat_global_settings')
-      ).catch(() => {});
-    } catch {}
-  }
-}
-
-export async function recordAdminHeartbeatAsync(adminId: string, isOnline: boolean = true): Promise<void> {
-  const now = new Date().toISOString();
-  const presence = {
-    adminId,
-    isOnline,
-    lastSeen: now,
-  };
-  setLocalItem(STORAGE_KEYS.ADMIN_PRESENCE, presence);
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      await supabase
-        .from('chat_settings')
-        .update({
-          admin_online: isOnline,
-          admin_last_seen: now,
-          updated_at: now,
-        })
-        .eq('id', 'chat_global_settings');
-    } catch {}
-  }
-}
-
-export async function getAdminPresenceStatus(): Promise<{ isOnline: boolean; manualOverride: 'auto' | 'online' | 'offline'; lastSeen: string }> {
-  const settings = await getChatSettings();
-  if (settings.manualOverride === 'online') {
-    return { isOnline: true, manualOverride: 'online', lastSeen: new Date().toISOString() };
-  }
-  if (settings.manualOverride === 'offline') {
-    return { isOnline: false, manualOverride: 'offline', lastSeen: '' };
-  }
-
-  // Auto mode: check local presence or Cloud presence (timeout: 45s)
-  const presence = getLocalItem<{ adminId: string; isOnline: boolean; lastSeen: string } | null>(
-    STORAGE_KEYS.ADMIN_PRESENCE,
-    null
-  );
-
-  if (presence && presence.isOnline === true && presence.lastSeen) {
-    const diffMs = Date.now() - new Date(presence.lastSeen).getTime();
-    if (diffMs < 45000) {
-      return { isOnline: true, manualOverride: 'auto', lastSeen: presence.lastSeen };
-    }
-  }
-
-  if (settings.adminOnline) {
-    return { isOnline: true, manualOverride: 'auto', lastSeen: new Date().toISOString() };
-  }
-
-  return { isOnline: false, manualOverride: 'auto', lastSeen: '' };
-}
-
-// 1.1. Visitor Identification for Chat (Outside Panel)
-export function getChatVisitorAuth(): ChatVisitorAuth | null {
+export function getRewardVisitorAuth(): ChatVisitorAuth | null {
   if (typeof window === 'undefined') return null;
-  return getLocalItem<ChatVisitorAuth | null>(STORAGE_KEYS.CHAT_VISITOR_AUTH, null);
+  return getLocalItem<ChatVisitorAuth | null>(STORAGE_KEYS.REWARD_VISITOR_AUTH, null);
 }
 
-export function saveChatVisitorAuth(data: {
+export function saveRewardVisitorAuth(data: {
   name: string;
   email: string;
-  whatsapp: string;
+  whatsapp?: string;
   id?: string;
 }): ChatVisitorAuth {
   const existingId =
@@ -2146,7 +2116,7 @@ export function saveChatVisitorAuth(data: {
     id: existingId,
     name: data.name.trim(),
     email: data.email.trim().toLowerCase(),
-    whatsapp: data.whatsapp.replace(/\D/g, ''),
+    whatsapp: (data.whatsapp || '').replace(/\D/g, ''),
     identifiedAt: new Date().toISOString(),
   };
 
@@ -2155,722 +2125,30 @@ export function saveChatVisitorAuth(data: {
     localStorage.setItem('clonelp_visitor_name', auth.name);
   }
 
-  setLocalItem(STORAGE_KEYS.CHAT_VISITOR_AUTH, auth);
-
-  // Record presence immediately
-  recordChatParticipantPresence({
-    id: auth.id,
-    name: auth.name,
-    role: 'visitor',
-    email: auth.email,
-    whatsapp: auth.whatsapp,
-    isOnline: true,
-    lastSeen: auth.identifiedAt,
-  });
-
+  setLocalItem(STORAGE_KEYS.REWARD_VISITOR_AUTH, auth);
   return auth;
 }
 
-export function clearChatVisitorAuth(): void {
+export function clearRewardVisitorAuth(): void {
   if (typeof window !== 'undefined') {
-    localStorage.removeItem(STORAGE_KEYS.CHAT_VISITOR_AUTH);
+    localStorage.removeItem(STORAGE_KEYS.REWARD_VISITOR_AUTH);
     localStorage.removeItem('clonelp_visitor_name');
   }
 }
 
-// 1.2. Active Chat Participants Presence
-export async function recordChatParticipantPresence(participant: ChatParticipant): Promise<void> {
-  const now = new Date().toISOString();
-  const item: ChatParticipant = {
-    ...participant,
-    lastSeen: now,
-    isOnline: participant.isOnline !== false,
-  };
-
-  // 1. Update in local storage
-  initLocalDatabase();
-  const currentList = getLocalItem<ChatParticipant[]>(STORAGE_KEYS.CHAT_PARTICIPANTS, []);
-  const idx = currentList.findIndex(
-    (p) => p.id === item.id || (p.email && item.email && p.email.toLowerCase() === item.email.toLowerCase())
-  );
-  if (idx >= 0) {
-    currentList[idx] = { ...currentList[idx], ...item, lastSeen: now, isOnline: item.isOnline };
-  } else {
-    currentList.push(item);
-  }
-  setLocalItem(STORAGE_KEYS.CHAT_PARTICIPANTS, currentList);
-
-  // 2. Sync with Supabase (chat_participants or fallback to landing_events)
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const { error: partErr } = await supabase.from('chat_participants').upsert({
-        id: item.id,
-        name: item.name,
-        email: item.email || null,
-        whatsapp: item.whatsapp || null,
-        role: item.role,
-        is_online: item.isOnline,
-        last_seen: now,
-      });
-
-      if (partErr) {
-        // Fallback to landing_events
-        await supabase.from('landing_events').insert({
-          id: `pres-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-          event_type: 'page_view',
-          page_path: '/chat',
-          user_id: item.role === 'partner' ? item.id : null,
-          metadata: {
-            is_chat_presence: true,
-            participant_id: item.id,
-            name: item.name,
-            email: item.email,
-            whatsapp: item.whatsapp,
-            role: item.role,
-            is_online: item.isOnline,
-            last_seen: now,
-          },
-        });
-      }
-    } catch {}
-  }
-}
-
-export async function getActiveChatParticipants(): Promise<ChatParticipant[]> {
-  const now = Date.now();
-  const ACTIVE_WINDOW_MS = 3 * 60 * 1000; // 3 minutes
-  const participantsMap = new Map<string, ChatParticipant>();
-
-  // 1. Check Super Admin status
-  const presence = await getAdminPresenceStatus();
-  if (presence.isOnline) {
-    participantsMap.set('user-rangel-0001', {
-      id: 'user-rangel-0001',
-      name: 'Rangel Andrade',
-      role: 'admin',
-      email: 'rangelandradesmmn@gmail.com',
-      whatsapp: '22997953907',
-      isOnline: true,
-      lastSeen: presence.lastSeen || new Date().toISOString(),
-    });
-  }
-
-  // 2. Read from Supabase Cloud (chat_participants or landing_events)
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const { data: dbParts, error: partErr } = await supabase
-        .from('chat_participants')
-        .select('*')
-        .eq('is_online', true)
-        .order('last_seen', { ascending: false });
-
-      if (!partErr && dbParts && dbParts.length > 0) {
-        dbParts.forEach((p: any) => {
-          const diffMs = now - new Date(p.last_seen).getTime();
-          if (diffMs < ACTIVE_WINDOW_MS) {
-            participantsMap.set(p.id, {
-              id: p.id,
-              name: p.name,
-              role: p.role as ChatUserRole,
-              email: p.email,
-              whatsapp: p.whatsapp,
-              lastSeen: p.last_seen,
-              isOnline: true,
-            });
-          }
-        });
-      } else {
-        // Fallback: check landing_events
-        const threeMinAgo = new Date(now - ACTIVE_WINDOW_MS).toISOString();
-        const { data: events } = await supabase
-          .from('landing_events')
-          .select('*')
-          .eq('page_path', '/chat')
-          .gte('created_at', threeMinAgo)
-          .order('created_at', { ascending: false })
-          .limit(50);
-
-        if (events) {
-          events.forEach((evt: any) => {
-            const meta = evt.metadata;
-            if (meta?.is_chat_presence && meta.participant_id && meta.is_online !== false) {
-              const diffMs = now - new Date(meta.last_seen || evt.created_at).getTime();
-              if (diffMs < ACTIVE_WINDOW_MS && !participantsMap.has(meta.participant_id)) {
-                participantsMap.set(meta.participant_id, {
-                  id: meta.participant_id,
-                  name: meta.name || 'Participante',
-                  role: (meta.role as ChatUserRole) || 'visitor',
-                  email: meta.email,
-                  whatsapp: meta.whatsapp,
-                  lastSeen: meta.last_seen || evt.created_at,
-                  isOnline: true,
-                });
-              }
-            }
-          });
-        }
-      }
-    } catch {}
-  }
-
-  // 3. Merge local storage participants
-  initLocalDatabase();
-  const localList = getLocalItem<ChatParticipant[]>(STORAGE_KEYS.CHAT_PARTICIPANTS, []);
-  localList.forEach((p) => {
-    const diffMs = now - new Date(p.lastSeen).getTime();
-    if (p.isOnline && diffMs < ACTIVE_WINDOW_MS) {
-      if (!participantsMap.has(p.id)) {
-        participantsMap.set(p.id, p);
-      }
-    }
-  });
-
-  // 4. Return sorted: Admin first, then partners, then visitors
-  return Array.from(participantsMap.values()).sort((a, b) => {
-    if (a.role === 'admin') return -1;
-    if (b.role === 'admin') return 1;
-    if (a.role === 'partner' && b.role !== 'partner') return -1;
-    if (b.role === 'partner' && a.role !== 'partner') return 1;
-    return a.name.localeCompare(b.name);
-  });
-}
-
-// 2. Chat Settings Management
-export async function getChatSettings(): Promise<ChatSettings> {
-  let settings = getLocalItem<ChatSettings>(STORAGE_KEYS.CHAT_SETTINGS, initialChatSettings);
-
-  // Sync with Supabase Cloud
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const { data } = await supabase
-        .from('chat_settings')
-        .select('*')
-        .eq('id', 'chat_global_settings')
-        .maybeSingle();
-
-      if (data) {
-        const diffMs = data.admin_last_seen
-          ? Date.now() - new Date(data.admin_last_seen).getTime()
-          : Infinity;
-        // Heartbeats sent every 15s. Marked offline if older than 45s or if admin_online is false
-        const isRecent = diffMs < 45000;
-
-        const isOnlineInDb =
-          data.manual_override === 'online'
-            ? true
-            : data.manual_override === 'offline'
-            ? false
-            : Boolean(data.admin_online === true && data.admin_last_seen && isRecent);
-
-        settings = {
-          enabled: data.is_chat_enabled,
-          title: 'Chat da Comunidade & Suporte',
-          subtitle: 'Bate-papo ao vivo entre membros e atendimento com a moderação.',
-          welcomeMessage: data.welcome_message || initialChatSettings.welcomeMessage,
-          adminOnline: isOnlineInDb,
-          manualOverride: (data.manual_override as 'auto' | 'online' | 'offline') || 'auto',
-          slowModeSeconds: data.slow_mode_seconds || 0,
-          pinnedMessage: data.pinned_message || '',
-        };
-        setLocalItem(STORAGE_KEYS.CHAT_SETTINGS, settings);
-      }
-    } catch {}
-  }
-
-  // Calculate dynamic presence
-  let dynamicAdminOnline = false;
-  if (settings.manualOverride === 'online') {
-    dynamicAdminOnline = true;
-  } else if (settings.manualOverride === 'offline') {
-    dynamicAdminOnline = false;
-  } else {
-    const presence = getLocalItem<{ isOnline: boolean; lastSeen: string } | null>(STORAGE_KEYS.ADMIN_PRESENCE, null);
-    const isLocalRecent = Boolean(
-      presence?.isOnline === true &&
-      presence.lastSeen &&
-      Date.now() - new Date(presence.lastSeen).getTime() < 45000
-    );
-
-    if (isLocalRecent) {
-      dynamicAdminOnline = true;
-    } else if (settings.adminOnline) {
-      dynamicAdminOnline = true;
-    } else {
-      dynamicAdminOnline = false;
-    }
-  }
-
-  return {
-    ...settings,
-    adminOnline: dynamicAdminOnline,
-  };
-}
-
-export async function updateChatSettings(
-  patch: Partial<ChatSettings>,
-  adminId?: string
-): Promise<{ success: boolean; settings: ChatSettings }> {
-  initLocalDatabase();
-  const current = await getChatSettings();
-  const updated: ChatSettings = {
-    ...current,
-    ...patch,
-  };
-  setLocalItem(STORAGE_KEYS.CHAT_SETTINGS, updated);
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
-      if (patch.enabled !== undefined) dbPatch.is_chat_enabled = patch.enabled;
-      if (patch.adminOnline !== undefined) dbPatch.admin_online = patch.adminOnline;
-      if (patch.manualOverride !== undefined) dbPatch.manual_override = patch.manualOverride;
-      if (patch.slowModeSeconds !== undefined) dbPatch.slow_mode_seconds = patch.slowModeSeconds;
-      if (patch.pinnedMessage !== undefined) dbPatch.pinned_message = patch.pinnedMessage;
-      if (patch.welcomeMessage !== undefined) dbPatch.welcome_message = patch.welcomeMessage;
-
-      await supabase.from('chat_settings').update(dbPatch).eq('id', 'chat_global_settings');
-    } catch {}
-  }
-
-  if (adminId) {
-    await logAdminAction(adminId, 'UPDATE_CHAT_SETTINGS', 'chat_settings', 'global', patch);
-  }
-
-  return { success: true, settings: updated };
-}
-
-// 3. Chat Messages (Public & Private)
-export async function getChatMessages(options?: {
-  type?: 'public' | 'private';
-  visitorId?: string;
-  userId?: string;
-  includeDeleted?: boolean;
-}): Promise<ChatMessage[]> {
-  initLocalDatabase();
-  let allMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, []);
-
-  // Sync with Supabase Cloud
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      let query = supabase.from('chat_messages').select('*');
-      if (options?.type) {
-        query = query.eq('type', options.type);
-      }
-      if (!options?.includeDeleted) {
-        query = query.eq('is_deleted', false);
-      }
-      query = query.order('created_at', { ascending: true });
-
-      const { data, error } = await query;
-      if (!error && data) {
-        const cloudMessages = data as ChatMessage[];
-
-        if (options?.type === 'public') {
-          // Public messages: Supabase is the single source of truth.
-          // Discard any old local public messages so cleared/deleted messages immediately disappear on all clones and landing pages.
-          const localPrivate = allMessages.filter((m) => m.type === 'private');
-          const updated = [...localPrivate, ...cloudMessages];
-          setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, updated);
-          return cloudMessages;
-        }
-
-        if (options?.type === 'private') {
-          // Private messages: keep local public, update local private
-          const localPublic = allMessages.filter((m) => m.type === 'public');
-          const updated = [...localPublic, ...cloudMessages];
-          setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, updated);
-
-          let filtered = cloudMessages;
-          if (options.visitorId || options.userId) {
-            const validIds = new Set([options.visitorId, options.userId].filter(Boolean) as string[]);
-            filtered = filtered.filter(
-              (m) =>
-                validIds.has(m.sender_id) ||
-                validIds.has(m.recipient_id || '') ||
-                (validIds.has('admin') && (m.recipient_id === 'admin' || m.sender_id === 'admin'))
-            );
-          }
-          return filtered;
-        }
-
-        // When all types are requested (or in moderation overview)
-        setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, cloudMessages);
-        return cloudMessages;
-      }
-    } catch {
-      // Fallback to local if Supabase is offline
-    }
-  }
-
-  // Fallback to local data when Supabase is not configured or offline
-  let filtered = allMessages.length > 0 ? allMessages : initialChatMessages;
-
-  if (options?.type) {
-    filtered = filtered.filter((m) => m.type === options.type);
-  }
-
-  if (options?.type === 'private' && (options.visitorId || options.userId)) {
-    const validIds = new Set([options.visitorId, options.userId].filter(Boolean) as string[]);
-    filtered = filtered.filter(
-      (m) =>
-        validIds.has(m.sender_id) ||
-        validIds.has(m.recipient_id || '') ||
-        (validIds.has('admin') && (m.recipient_id === 'admin' || m.sender_id === 'admin'))
-    );
-  }
-
-  if (!options?.includeDeleted) {
-    filtered = filtered.filter((m) => !m.is_deleted);
-  }
-
-  // Sort chronological ascending
-  return [...filtered].sort(
-    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-  );
-}
-
-// 4. Send Message
-export async function sendChatMessage(payload: {
-  sender_id: string;
-  sender_name: string;
-  sender_role: 'admin' | 'partner' | 'visitor';
-  content: string;
-  type: 'public' | 'private';
-  recipient_id?: string;
-  recipient_name?: string;
-}): Promise<{ success: boolean; message?: ChatMessage; error?: string }> {
-  initLocalDatabase();
-
-  // Check if sender is restricted/muted
-  const isMuted = await isUserMuted(payload.sender_id);
-  if (isMuted && payload.sender_role !== 'admin') {
-    return {
-      success: false,
-      error: 'Você está no modo somente leitura (envio restrito pelo administrador) e não pode enviar novas mensagens.',
-    };
-  }
-
-  // Pure text sanitization
-  const cleanContent = payload.content.replace(/<[^>]*>?/gm, '').trim();
-  if (!cleanContent) {
-    return { success: false, error: 'A mensagem não pode ser vazia.' };
-  }
-  if (cleanContent.length > 500) {
-    return { success: false, error: 'A mensagem não pode ter mais de 500 caracteres.' };
-  }
-
-  // If public chat, verify admin is online
-  if (payload.type === 'public' && payload.sender_role !== 'admin') {
-    const presence = await getAdminPresenceStatus();
-    if (!presence.isOnline) {
-      return {
-        success: false,
-        error:
-          'O bate-papo geral está pausado no momento pois o administrador está offline. Você pode enviar uma mensagem no privado do administrador!',
-      };
-    }
-  }
-
-  const now = new Date().toISOString();
-  const newMsg: ChatMessage = {
-    id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-    sender_id: payload.sender_id,
-    sender_name: payload.sender_name.trim() || 'Visitante',
-    sender_role: payload.sender_role,
-    content: cleanContent,
-    type: payload.type,
-    recipient_id: payload.recipient_id,
-    recipient_name: payload.recipient_name,
-    read_status: payload.type === 'private' ? 'pending' : undefined,
-    is_deleted: false,
-    is_pinned: false,
-    created_at: now,
-  };
-
-  // Record presence of active sender
-  recordChatParticipantPresence({
-    id: payload.sender_id,
-    name: payload.sender_name.trim() || 'Participante',
-    role: payload.sender_role,
-    isOnline: true,
-    lastSeen: now,
-  });
-
-  const allMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, initialChatMessages);
-  allMessages.push(newMsg);
-  setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, allMessages);
-
-  // If Supabase is active, try to insert there too
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      await supabase.from('chat_messages').insert({
-        id: newMsg.id,
-        sender_id: newMsg.sender_id,
-        sender_name: newMsg.sender_name,
-        sender_role: newMsg.sender_role,
-        content: newMsg.content,
-        type: newMsg.type,
-        recipient_id: newMsg.recipient_id || null,
-        recipient_name: newMsg.recipient_name || null,
-        read_status: newMsg.read_status || null,
-        is_deleted: false,
-        is_pinned: false,
-        created_at: newMsg.created_at,
-      });
-    } catch {
-      // Non-blocking fallback
-    }
-  }
-
-  return { success: true, message: newMsg };
-}
-
-// 5. Delete Message (Admin Only)
-export async function deleteChatMessage(
-  messageId: string,
-  adminId: string
-): Promise<{ success: boolean; message?: string }> {
-  initLocalDatabase();
-  const allMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, initialChatMessages);
-  const idx = allMessages.findIndex((m) => m.id === messageId);
-  if (idx >= 0) {
-    allMessages[idx].is_deleted = true;
-    allMessages[idx].content = '[Mensagem removida pela moderação]';
-    setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, allMessages);
-  }
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      await supabase
-        .from('chat_messages')
-        .update({ is_deleted: true, content: '[Mensagem removida pela moderação]' })
-        .eq('id', messageId);
-    } catch {}
-  }
-
-  await logAdminAction(adminId, 'DELETE_CHAT_MESSAGE', 'chat_message', messageId);
-  return { success: true, message: 'Mensagem deletada com sucesso.' };
-}
-
-// 6. Restrict / Mute User (Admin Only)
-export async function muteUser(
-  userId: string,
-  userName: string,
-  adminId: string,
-  reason?: string
-): Promise<{ success: boolean }> {
-  initLocalDatabase();
-  const restrictions = getLocalItem<UserChatRestriction[]>(STORAGE_KEYS.CHAT_RESTRICTIONS, []);
-  const existingIdx = restrictions.findIndex((r) => r.userId === userId);
-  const now = new Date().toISOString();
-  const item: UserChatRestriction = {
-    userId,
-    userName: userName || 'Usuário',
-    muted: true,
-    mutedAt: now,
-    mutedBy: adminId,
-    reason: reason || 'Restrito pela moderação do chat.',
-  };
-
-  if (existingIdx >= 0) {
-    restrictions[existingIdx] = item;
-  } else {
-    restrictions.push(item);
-  }
-  setLocalItem(STORAGE_KEYS.CHAT_RESTRICTIONS, restrictions);
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      await supabase.from('chat_restrictions').upsert(
-        {
-          user_id: userId,
-          user_name: item.userName,
-          muted: true,
-          muted_by: adminId,
-          muted_at: now,
-          reason: item.reason,
-        },
-        { onConflict: 'user_id' }
-      );
-    } catch {}
-  }
-
-  await logAdminAction(adminId, 'MUTE_CHAT_USER', 'chat_restriction', userId, { userName, reason });
-  return { success: true };
-}
-
-export async function unmuteUser(userId: string, adminId: string): Promise<{ success: boolean }> {
-  initLocalDatabase();
-  const restrictions = getLocalItem<UserChatRestriction[]>(STORAGE_KEYS.CHAT_RESTRICTIONS, []);
-  const updated = restrictions.filter((r) => r.userId !== userId);
-  setLocalItem(STORAGE_KEYS.CHAT_RESTRICTIONS, updated);
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      await supabase.from('chat_restrictions').delete().eq('user_id', userId);
-    } catch {}
-  }
-
-  await logAdminAction(adminId, 'UNMUTE_CHAT_USER', 'chat_restriction', userId);
-  return { success: true };
-}
-
-export async function isUserMuted(userId: string): Promise<boolean> {
-  if (!userId) return false;
-  initLocalDatabase();
-  const restrictions = getLocalItem<UserChatRestriction[]>(STORAGE_KEYS.CHAT_RESTRICTIONS, []);
-  if (restrictions.some((r) => r.userId === userId && r.muted)) {
-    return true;
-  }
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const { data } = await supabase
-        .from('chat_restrictions')
-        .select('muted')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (data?.muted) {
-        return true;
-      }
-    } catch {}
-  }
-
-  return false;
-}
-
-export async function getMutedUsers(): Promise<UserChatRestriction[]> {
-  initLocalDatabase();
-  let list = getLocalItem<UserChatRestriction[]>(STORAGE_KEYS.CHAT_RESTRICTIONS, []);
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      const { data } = await supabase.from('chat_restrictions').select('*').eq('muted', true);
-      if (data && data.length > 0) {
-        list = data.map((r: { user_id: string; user_name?: string; muted: boolean; muted_at: string; muted_by: string; reason?: string }) => ({
-          userId: r.user_id,
-          userName: r.user_name || 'Usuário',
-          muted: r.muted,
-          mutedAt: r.muted_at,
-          mutedBy: r.muted_by,
-          reason: r.reason,
-        }));
-        setLocalItem(STORAGE_KEYS.CHAT_RESTRICTIONS, list);
-      }
-    } catch {}
-  }
-
-  return list;
-}
-
-// 7. Mark Private Messages As Read (Admin views user's private messages)
-export async function markPrivateMessagesAsRead(
-  visitorOrUserId: string,
-  adminId: string
-): Promise<{ success: boolean; updatedCount: number }> {
-  initLocalDatabase();
-  const allMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, initialChatMessages);
-  let updatedCount = 0;
-  const now = new Date().toISOString();
-
-  allMessages.forEach((m) => {
-    // If message was sent by the visitor and is still pending
-    if (m.type === 'private' && m.sender_id === visitorOrUserId && m.read_status === 'pending') {
-      m.read_status = 'read';
-      m.read_at = now;
-      updatedCount++;
-    }
-  });
-
-  if (updatedCount > 0) {
-    setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, allMessages);
-  }
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      await supabase
-        .from('chat_messages')
-        .update({ read_status: 'read', read_at: now })
-        .eq('type', 'private')
-        .eq('sender_id', visitorOrUserId)
-        .eq('read_status', 'pending');
-    } catch {}
-  }
-
-  return { success: true, updatedCount };
-}
-
-// 8. Pin/Unpin Message & Clear Chat
-export async function pinChatMessage(messageId: string, adminId: string): Promise<{ success: boolean }> {
-  initLocalDatabase();
-  const allMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, initialChatMessages);
-  allMessages.forEach((m) => {
-    m.is_pinned = m.id === messageId;
-  });
-  setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, allMessages);
-  await logAdminAction(adminId, 'PIN_CHAT_MESSAGE', 'chat_message', messageId);
-  return { success: true };
-}
-
-export async function clearPublicChat(adminId: string): Promise<{ success: boolean; message?: string }> {
-  initLocalDatabase();
-  const allMessages = getLocalItem<ChatMessage[]>(STORAGE_KEYS.CHAT_MESSAGES, initialChatMessages);
-  // Keep only private messages
-  const privateOnly = allMessages.filter((m) => m.type === 'private');
-  // Add a clean restart message
-  const restartMsg: ChatMessage = {
-    id: `msg-${Date.now()}`,
-    sender_id: adminId,
-    sender_name: 'Moderação Oficial',
-    sender_role: 'admin',
-    content: 'O histórico do bate-papo foi reiniciado pela administração.',
-    type: 'public',
-    is_pinned: false,
-    created_at: new Date().toISOString(),
-    is_deleted: false,
-  };
-  privateOnly.push(restartMsg);
-  setLocalItem(STORAGE_KEYS.CHAT_MESSAGES, privateOnly);
-
-  if (isSupabaseConfigured() && supabase) {
-    try {
-      // 1. Delete all public messages in Supabase
-      const { error: delErr } = await supabase.from('chat_messages').delete().eq('type', 'public');
-      if (delErr) {
-        console.error('Failed to delete public chat in Supabase:', delErr);
-      }
-      // 2. Insert fresh restart message
-      const { error: insErr } = await supabase.from('chat_messages').insert([
-        {
-          id: restartMsg.id,
-          sender_id: restartMsg.sender_id,
-          sender_name: restartMsg.sender_name,
-          sender_role: restartMsg.sender_role,
-          content: restartMsg.content,
-          type: restartMsg.type,
-          is_pinned: false,
-          created_at: restartMsg.created_at,
-          is_deleted: false,
-        },
-      ]);
-      if (insErr) {
-        console.error('Failed to insert restart message in Supabase:', insErr);
-      }
-    } catch (err) {
-      console.error('Error clearing public chat in Supabase:', err);
-    }
-  }
-
-  await logAdminAction(adminId, 'CLEAR_PUBLIC_CHAT', 'chat_message', 'public');
-  return { success: true, message: 'Bate-papo geral limpo com sucesso.' };
-}
+// -------------------------------------------------------------
+// End Local Visitor Identity
+// -------------------------------------------------------------
 
 // ====================================================================
 // PROGRAMA DE RECOMPENSAS TOKEN BXS & COMPARTILHAMENTO DE VÍDEOS
 // ====================================================================
 
 export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
+  if (rewardSettingsCache && Date.now() - rewardSettingsCache.fetchedAt < REWARD_SETTINGS_CACHE_TTL_MS) {
+    return rewardSettingsCache.data;
+  }
+
   const defaultSettings: TokenRewardSettings = {
     tokenStock: 5000,
     minWithdrawal: 100,
@@ -2882,7 +2160,7 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
   if (isSupabaseConfigured() && supabase) {
     try {
       // 1. Prioridade Máxima: Evento em tempo real em landing_events
-      const { data: eventData } = await supabase
+      const { data: eventData, error: evtErr } = await supabase
         .from('landing_events')
         .select('metadata, created_at')
         .eq('page_path', '/reward/settings')
@@ -2890,11 +2168,13 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
         .limit(1)
         .maybeSingle();
 
-      if (eventData?.metadata && typeof eventData.metadata === 'object') {
+      if (evtErr) {
+        recordSupabaseError(evtErr);
+      } else if (eventData?.metadata && typeof eventData.metadata === 'object') {
         const meta = eventData.metadata as any;
         if (meta.tokenStock !== undefined && meta.tokenStock !== null) {
           const stock = Number(meta.tokenStock);
-          return {
+          const res = {
             ...defaultSettings,
             ...meta,
             tokenStock: isNaN(stock) ? defaultSettings.tokenStock : stock,
@@ -2902,11 +2182,13 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
             rewardPerShare: Number(meta.rewardPerShare || defaultSettings.rewardPerShare),
             isSharingEnabled: stock <= 0 ? false : meta.isSharingEnabled !== false,
           };
+          rewardSettingsCache = { data: res, fetchedAt: Date.now() };
+          return res;
         }
       }
 
       // 2. Fallback: versão oficial publicada em landing_page_versions
-      const { data } = await supabase
+      const { data, error: verErr } = await supabase
         .from('landing_page_versions')
         .select('content_json')
         .eq('status', 'published')
@@ -2915,10 +2197,12 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
         .limit(1)
         .maybeSingle();
 
-      if (data && data.content_json?.tokenRewardSettings) {
+      if (verErr) {
+        recordSupabaseError(verErr);
+      } else if (data && data.content_json?.tokenRewardSettings) {
         const s = data.content_json.tokenRewardSettings as TokenRewardSettings;
         const stock = Number(s.tokenStock);
-        return {
+        const res = {
           ...defaultSettings,
           ...s,
           tokenStock: isNaN(stock) ? defaultSettings.tokenStock : stock,
@@ -2926,6 +2210,8 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
           rewardPerShare: Number(s.rewardPerShare || defaultSettings.rewardPerShare),
           isSharingEnabled: stock <= 0 ? false : s.isSharingEnabled !== false,
         };
+        rewardSettingsCache = { data: res, fetchedAt: Date.now() };
+        return res;
       }
     } catch (err) {
       console.warn('Could not read token reward settings from Supabase:', err);
@@ -2947,6 +2233,7 @@ export async function updateTokenRewardSettings(
   settings: Partial<TokenRewardSettings>,
   adminId: string = 'admin'
 ): Promise<TokenRewardSettings> {
+  invalidatePublishedCaches();
   const current = await getTokenRewardSettings();
   const updated: TokenRewardSettings = {
     ...current,
@@ -3023,7 +2310,8 @@ export async function getAllTokenShares(): Promise<VideoShareRecord[]> {
         .from('landing_events')
         .select('id, user_id, metadata, created_at')
         .eq('page_path', '/reward/share')
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(500);
 
       if (data && data.length > 0) {
         const dbShares = data
@@ -3262,7 +2550,8 @@ export async function getAllTokenWithdrawals(): Promise<TokenWithdrawalRequest[]
         .from('landing_events')
         .select('id, user_id, metadata, created_at')
         .eq('page_path', '/reward/withdrawal')
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(500);
 
       if (data && data.length > 0) {
         const dbWithdrawals = data
@@ -3314,13 +2603,11 @@ export async function getUserTokenWithdrawals(userId: string): Promise<TokenWith
 }
 
 export async function getUserTokenBalance(userId: string): Promise<UserTokenBalance> {
-  const [shares, withdrawals, allUsers] = await Promise.all([
+  const [shares, withdrawals, user] = await Promise.all([
     getUserTokenShares(userId),
     getUserTokenWithdrawals(userId),
-    getAllUsers(),
+    getUserById(userId),
   ]);
-
-  const user = allUsers.find((u) => u.id === userId);
   const totalEarned = shares.reduce((acc, s) => acc + (s.tokensAwarded || 1), 0);
   const paidWithdrawn = withdrawals
     .filter((w) => w.status === 'paid')
@@ -3561,7 +2848,7 @@ export async function payTokenWithdrawal(
 }
 
 export async function getAllUsersTokenBalances(): Promise<UserTokenBalance[]> {
-  const users = await getAllUsers();
+  const users = await getAllUsers({ includeSettings: false });
   const allShares = await getAllTokenShares();
   const allWithdrawals = await getAllTokenWithdrawals();
 

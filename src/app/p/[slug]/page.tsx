@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { LandingPageContent, UserWithSettings } from '@/types';
-import { getPublishedLandingPage, getUserBySlug } from '@/lib/dataService';
+import { getPublishedLandingPage, getUserBySlug, isCloudQuotaExceeded } from '@/lib/dataService';
 import { LandingRenderer } from '@/components/landing/LandingRenderer';
 import { Loader2, AlertTriangle, ShieldAlert, ArrowLeft } from 'lucide-react';
 
@@ -17,12 +17,14 @@ function ClonedPageContent() {
   const [user, setUser] = useState<UserWithSettings | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
+  const [quotaRestricted, setQuotaRestricted] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
 
     async function loadData() {
       setLoading(true);
+      setQuotaRestricted(false);
       try {
         // 1. Fetch published master template
         const { content: masterContent } = await getPublishedLandingPage();
@@ -32,6 +34,9 @@ function ClonedPageContent() {
         const userData = await getUserBySlug(slug);
 
         if (!userData) {
+          if (isCloudQuotaExceeded()) {
+            setQuotaRestricted(true);
+          }
           setNotFound(true);
           return;
         }
@@ -100,10 +105,18 @@ function ClonedPageContent() {
             <AlertTriangle className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-bold text-white mb-3">
-            Página Não Encontrada
+            {quotaRestricted ? 'Serviço Temporariamente Restrito' : 'Página Não Encontrada'}
           </h1>
           <p className="text-slate-300 text-sm leading-relaxed mb-6">
-            Não localizamos nenhum parceiro credenciado com o identificador <strong>/p/{slug}</strong>. Verifique se digitou o endereço corretamente ou acesse nossa página central.
+            {quotaRestricted ? (
+              <>
+                O banco de dados Supabase atingiu temporariamente a cota de tráfego (<strong>exceed_egress_quota</strong>) e bloqueou a consulta para <strong>/p/{slug}</strong>. Assim que a cota for restaurada no painel do Supabase, esta página voltará automaticamente.
+              </>
+            ) : (
+              <>
+                Não localizamos nenhum parceiro credenciado com o identificador <strong>/p/{slug}</strong>. Verifique se digitou o endereço corretamente ou acesse nossa página central.
+              </>
+            )}
           </p>
           <div className="space-y-3">
             <Link

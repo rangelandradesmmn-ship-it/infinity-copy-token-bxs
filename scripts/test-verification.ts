@@ -29,11 +29,11 @@ import {
   deleteUserPermanently,
   deleteMultipleUsersPermanently,
   getAdminDashboardMetrics,
-  saveChatVisitorAuth,
-  getChatVisitorAuth,
-  clearChatVisitorAuth,
-  recordChatParticipantPresence,
-  getActiveChatParticipants,
+  saveRewardVisitorAuth,
+  getRewardVisitorAuth,
+  clearRewardVisitorAuth,
+  logoutUser,
+  isCloudQuotaExceeded,
   normalizeLandingPageContent,
   getTokenRewardSettings,
   updateTokenRewardSettings,
@@ -452,177 +452,11 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
   );
 
   // ------------------------------------------------------------------
-  // TESTE 18: Chat Online, Bate-Papo Coletivo & Moderação do Super Admin
+  // TESTE 18: Identificação Local de Visitante (Sem Chat Online / Zero Egress)
   // ------------------------------------------------------------------
-  console.log('\n--- Módulo 18: Chat Online, Bate-Papo Coletivo & Moderação do Super Admin ---');
+  console.log('\n--- Módulo 18: Remoção do Chat Online & Identificação Local de Recompensas ---');
 
-  const {
-    sendChatMessage,
-    getChatMessages,
-    deleteChatMessage,
-    muteUser,
-    unmuteUser,
-    isUserMuted,
-    markPrivateMessagesAsRead,
-    updateChatSettings,
-    logoutUser,
-  } = await import('../src/lib/dataService');
-
-  // 1. Simula admin offline
-  await updateChatSettings({ manualOverride: 'offline' });
-
-  // 2. Quando admin offline, bate-papo geral deve ser bloqueado para usuários comuns
-  const offlinePublicAttempt = await sendChatMessage({
-    sender_id: 'visitor-test-01',
-    sender_name: 'Visitante Teste',
-    sender_role: 'visitor',
-    content: 'Olá pessoal, alguém online?',
-    type: 'public',
-  });
-  assert(
-    offlinePublicAttempt.success === false &&
-    Boolean(offlinePublicAttempt.error?.includes('pausado')),
-    '57. Bate-papo geral bloqueia envio de mensagens quando o Administrador está offline'
-  );
-
-  // 3. Quando admin offline, usuário pode enviar mensagem no PRIVADO do admin
-  const offlinePrivateMsg = await sendChatMessage({
-    sender_id: 'visitor-test-01',
-    sender_name: 'Visitante Teste',
-    sender_role: 'visitor',
-    content: 'Olá Administrador, tenho uma dúvida sobre o plano de adesão.',
-    type: 'private',
-    recipient_id: 'admin',
-    recipient_name: 'Super Admin',
-  });
-  assert(
-    offlinePrivateMsg.success === true &&
-    offlinePrivateMsg.message?.read_status === 'pending',
-    '58. Usuário consegue enviar mensagem privada para o admin offline com status pendente de leitura'
-  );
-
-  // 4. Admin visualiza mensagem privada -> status muda para "read" (leitura realizada)
-  const markReadRes = await markPrivateMessagesAsRead('visitor-test-01', 'user-rangel-0001');
-  const userPrivateThread = await getChatMessages({ type: 'private', visitorId: 'visitor-test-01' });
-  const readMsg = userPrivateThread.find((m) => m.id === offlinePrivateMsg.message?.id);
-  assert(
-    markReadRes.success === true &&
-    readMsg?.read_status === 'read' &&
-    typeof readMsg?.read_at === 'string',
-    '59. Visualização do admin atualiza status para leitura realizada com data/hora em tempo real'
-  );
-
-  // 5. Admin entra online -> bate-papo geral fica liberado
-  await updateChatSettings({ manualOverride: 'online' });
-  const onlinePublicMsg = await sendChatMessage({
-    sender_id: 'visitor-test-01',
-    sender_name: 'Visitante Teste',
-    sender_role: 'visitor',
-    content: 'Agora o chat geral está aberto! Show de bola.',
-    type: 'public',
-  });
-  assert(
-    onlinePublicMsg.success === true &&
-    onlinePublicMsg.message?.content === 'Agora o chat geral está aberto! Show de bola.',
-    '60. Bate-papo geral fica liberado para todos os usuários quando o administrador está online'
-  );
-
-  // 6. Admin deleta mensagem do usuário
-  const deleteRes = await deleteChatMessage(onlinePublicMsg.message!.id, 'user-rangel-0001');
-  const allPublicAfterDelete = await getChatMessages({ type: 'public', includeDeleted: true });
-  const deletedMsg = allPublicAfterDelete.find((m) => m.id === onlinePublicMsg.message!.id);
-  assert(
-    deleteRes.success === true &&
-    deletedMsg?.is_deleted === true,
-    '61. Super Admin tem permissão para deletar mensagens dos usuários'
-  );
-
-  // 7. Admin restringe (silencia) usuário
-  await muteUser('visitor-spammer-99', 'Visitante Inconveniente', 'user-rangel-0001', 'Spam excessivo');
-  const mutedCheck = await isUserMuted('visitor-spammer-99');
-  assert(
-    mutedCheck === true,
-    '62. Super Admin restringe usuário com sucesso (aplicação do silenciador)'
-  );
-
-  // 8. Usuário silenciado é bloqueado de enviar novas mensagens
-  const mutedSendAttempt = await sendChatMessage({
-    sender_id: 'visitor-spammer-99',
-    sender_name: 'Visitante Inconveniente',
-    sender_role: 'visitor',
-    content: 'Tentando enviar spam...',
-    type: 'public',
-  });
-  assert(
-    mutedSendAttempt.success === false &&
-    Boolean(mutedSendAttempt.error?.includes('somente leitura')),
-    '63. Usuário restrito é impedido de enviar novas mensagens'
-  );
-
-  // 9. Usuário silenciado permanece autorizado a receber/ler mensagens
-  const roomMessages = await getChatMessages({ type: 'public' });
-  assert(
-    Array.isArray(roomMessages),
-    '64. Usuário restrito permanece recebendo e visualizando mensagens da sala (modo somente leitura)'
-  );
-
-  // 10. Admin remove restrição do usuário (desilenciar)
-  await unmuteUser('visitor-spammer-99', 'user-rangel-0001');
-  const unmutedCheck = await isUserMuted('visitor-spammer-99');
-  assert(
-    unmutedCheck === false,
-    '65. Super Admin reativa privilégios de envio do usuário com sucesso'
-  );
-
-  // 11. Admin envia mensagem no privado de um usuário
-  const adminDirectMsg = await sendChatMessage({
-    sender_id: 'user-rangel-0001',
-    sender_name: 'Rangel Andrade (Super Admin)',
-    sender_role: 'admin',
-    content: 'Olá! Estou entrando em contato no seu privado para tirar suas dúvidas.',
-    type: 'private',
-    recipient_id: 'visitor-test-01',
-    recipient_name: 'Visitante Teste',
-  });
-  assert(
-    adminDirectMsg.success === true &&
-    adminDirectMsg.message?.recipient_id === 'visitor-test-01',
-    '66. Super Admin envia mensagem direta no privado do usuário com sucesso'
-  );
-
-  // 12. Parceiro autenticado no painel envia mensagem com role 'partner'
-  const partnerPanelMsg = await sendChatMessage({
-    sender_id: 'user-jorge-0001',
-    sender_name: 'Jorge Carvalho',
-    sender_role: 'partner',
-    content: 'Mensagem enviada diretamente de dentro do Painel do Parceiro!',
-    type: 'public',
-  });
-  assert(
-    partnerPanelMsg.success === true &&
-    partnerPanelMsg.message?.sender_role === 'partner' &&
-    partnerPanelMsg.message?.sender_id === 'user-jorge-0001',
-    '67. Parceiro autenticado interage e envia mensagens diretamente pelo Painel do Usuário'
-  );
-
-  // 13. Parceiro autenticado envia mensagem privada para o Super Admin
-  const partnerPrivateMsg = await sendChatMessage({
-    sender_id: 'user-jorge-0001',
-    sender_name: 'Jorge Carvalho',
-    sender_role: 'partner',
-    content: 'Mensagem privada de suporte do parceiro Jorge.',
-    type: 'private',
-    recipient_id: 'admin',
-    recipient_name: 'Super Admin',
-  });
-  assert(
-    partnerPrivateMsg.success === true &&
-    partnerPrivateMsg.message?.recipient_id === 'admin',
-    '68. Espelhamento do chat no painel suporta canal privado direto com Super Admin'
-  );
-
-  console.log('\n--- Módulo 19: Autenticação de Visitantes no Chat & Conectados ---');
-  const visitorAuth = saveChatVisitorAuth({
+  const visitorAuth = saveRewardVisitorAuth({
     name: 'Carlos Visitante Teste',
     email: 'carlos.visitante@teste.com',
     whatsapp: '(11) 98765-4321',
@@ -631,32 +465,20 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     visitorAuth.name === 'Carlos Visitante Teste' &&
     visitorAuth.email === 'carlos.visitante@teste.com' &&
     visitorAuth.whatsapp.includes('987654321'),
-    '69. Visitante fora do painel identifica-se com Nome, E-mail e WhatsApp'
+    '57. Identificação local do visitante para compartilhamento funciona sem chamadas ao Supabase'
   );
 
-  await recordChatParticipantPresence({
-    id: visitorAuth.id,
-    name: visitorAuth.name,
-    role: 'visitor',
-    email: visitorAuth.email,
-    whatsapp: visitorAuth.whatsapp,
-    isOnline: true,
-    lastSeen: new Date().toISOString(),
-  });
-  assert(true, '70. Presença de participante é registrada com sucesso');
-
-  const participants = await getActiveChatParticipants();
-  const foundVisitor = participants.find((p) => p.id === visitorAuth.id);
-  assert(
-    participants.length > 0 && !!foundVisitor && foundVisitor.name === 'Carlos Visitante Teste',
-    '71. Lista de participantes conectados exibe visitante autenticado em tempo real'
-  );
-
-  clearChatVisitorAuth();
-  const clearedAuth = getChatVisitorAuth();
+  clearRewardVisitorAuth();
+  const clearedAuth = getRewardVisitorAuth();
   assert(
     clearedAuth === null,
-    '72. Visitante encerra sessão e limpa credenciais com sucesso'
+    '58. Sessão local do visitante é encerrada e limpa com sucesso'
+  );
+
+  const lightweightUsers = await getAllUsers({ includeSettings: false });
+  assert(
+    Array.isArray(lightweightUsers) && typeof isCloudQuotaExceeded() === 'boolean',
+    '59. Listagem leve de usuários sem Base64 e detector de cota Supabase estão operacionais'
   );
 
   console.log('\n--- Módulo 20: Exclusão Permanente de Usuários no Super Admin ---');
@@ -1118,24 +940,6 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     '108. Super Admin personaliza a URL, texto e toggle do botão LIVE OFICIAL com total flexibilidade'
   );
 
-  // Limpeza de teardown dos testes: remove mensagens e presenças temporárias do banco
-  const testMessageIds = [
-    offlinePrivateMsg?.message?.id,
-    onlinePublicMsg?.message?.id,
-    adminDirectMsg?.message?.id,
-    partnerPanelMsg?.message?.id,
-    partnerPrivateMsg?.message?.id,
-  ].filter(Boolean) as string[];
-
-  if (isSupabaseConfigured() && supabase) {
-    if (testMessageIds.length > 0) {
-      await supabase.from('chat_messages').delete().in('id', testMessageIds);
-    }
-    await supabase.from('chat_participants').delete().eq('id', visitorAuth.id);
-  }
-
-  // Retorna presença para modo automático e garante admin deslogado (offline)
-  await updateChatSettings({ manualOverride: 'auto' });
   await logoutUser();
 
   console.log('\n================================================================');

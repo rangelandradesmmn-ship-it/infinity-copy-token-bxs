@@ -19,7 +19,7 @@ export function AdminSidebar() {
 
   const handleLogout = async () => {
     await logoutUser();
-    router.push('/admin/login');
+    router.push('/painel/login');
   };
 
   const navItems = [

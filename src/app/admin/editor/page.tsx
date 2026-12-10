@@ -47,14 +47,14 @@ export default function AdminEditorPage() {
       try {
         const user = await getCurrentSessionUser();
         if (!user || user.role !== 'admin') {
-          router.replace('/admin/login');
+          router.replace('/painel/login');
           return;
         }
         setAuthorized(true);
         await loadData();
       } catch (err) {
         console.error('Failed to authenticate in editor:', err);
-        router.replace('/admin/login');
+        router.replace('/painel/login');
       }
     }
     checkAuthAndLoad();

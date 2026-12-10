@@ -84,10 +84,6 @@ export function FooterSection({
             <a href="/painel/login" className="hover:text-blue-400 transition-colors">
               Portal do Parceiro
             </a>
-            <span>&bull;</span>
-            <a href="/admin/login" className="hover:text-purple-400 transition-colors">
-              Acesso Super Admin
-            </a>
           </div>
           <p className="mt-2 text-slate-500">
             © {year} {footer.companyName}. Todos os direitos reservados.

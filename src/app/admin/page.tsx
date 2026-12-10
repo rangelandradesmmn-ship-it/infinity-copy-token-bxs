@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
     async function checkAuthAndLoad() {
       const user = await getCurrentSessionUser();
       if (!user || user.role !== 'admin') {
-        router.replace('/admin/login');
+        router.replace('/painel/login');
         return;
       }
       setCurrentUser(user);

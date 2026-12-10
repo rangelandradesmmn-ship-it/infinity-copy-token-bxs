@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { authenticateUser } from '@/lib/dataService';
-import { LogIn, ArrowRight, AlertCircle, KeyRound, Loader2, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { LogIn, ArrowRight, AlertCircle, KeyRound, Loader2, Eye, EyeOff } from 'lucide-react';
 
 export default function UserLoginPage() {
   const router = useRouter();
@@ -140,21 +140,11 @@ export default function UserLoginPage() {
         </form>
 
 
-        <div className="text-center mt-6 text-xs text-slate-400 space-y-2">
-          <div>
-            Ainda não tem conta de parceiro?{' '}
-            <Link href="/painel/cadastro" className="text-blue-400 hover:underline font-semibold">
-              Cadastre-se Gratuitamente
-            </Link>
-          </div>
-          <div className="pt-2 border-t border-slate-800/60">
-            <Link
-              href="/admin/login"
-              className="text-purple-400 hover:text-purple-300 hover:underline font-semibold inline-flex items-center gap-1 text-[11px]"
-            >
-              Área do Administrador Master (Super Admin) &rarr;
-            </Link>
-          </div>
+        <div className="text-center mt-6 text-xs text-slate-400">
+          Ainda não tem conta de parceiro?{' '}
+          <Link href="/painel/cadastro" className="text-blue-400 hover:underline font-semibold">
+            Cadastre-se Gratuitamente
+          </Link>
         </div>
       </div>
     </div>

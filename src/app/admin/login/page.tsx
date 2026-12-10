@@ -40,11 +40,6 @@ export default function AdminLoginPage() {
     }
   };
 
-  const fillAdminCredentials = () => {
-    setEmail('rangelandradesmmn@gmail.com');
-    setPassword('senha123456');
-  };
-
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-center items-center p-4 selection:bg-purple-500 selection:text-white">
       {/* Background glow effects */}
@@ -149,22 +144,6 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
-
-        {/* Quick Demo Admin Credentials */}
-        <div className="mt-8 pt-6 border-t border-slate-800">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-2.5">
-            Credenciais Master:
-          </p>
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={fillAdminCredentials}
-              className="px-3.5 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/60 text-purple-300 border border-purple-800/80 text-xs font-medium transition-colors"
-            >
-              Preencher: rangelandradesmmn@gmail.com
-            </button>
-          </div>
-        </div>
 
         {/* Footer Navigation */}
         <div className="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">

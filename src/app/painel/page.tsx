@@ -168,6 +168,25 @@ export default function UserPanelPage() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+        {/* Allowed Personalization Form (Requirement 5.3) - Top of Member Area */}
+        <section id="personalizacao">
+          <div className="mb-4">
+            <h2 className="text-lg font-bold text-white">
+              Personalização da Sua Página
+            </h2>
+            <p className="text-xs text-slate-400">
+              Edite exclusivamente os quatro campos abaixo autorizados pelo Super Admin.
+            </p>
+          </div>
+
+          <PersonalizationForm
+            user={currentUser}
+            onSaved={(updated) => {
+              setCurrentUser(updated);
+            }}
+          />
+        </section>
+
         {/* Welcome & Status Card */}
         <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-5">
@@ -307,25 +326,6 @@ export default function UserPanelPage() {
             <UserMetricsCards metrics={metrics} />
           </section>
         )}
-
-        {/* Allowed Personalization Form (Requirement 5.3) */}
-        <section>
-          <div className="mb-4">
-            <h2 className="text-lg font-bold text-white">
-              Personalização da Sua Página
-            </h2>
-            <p className="text-xs text-slate-400">
-              Edite exclusivamente os quatro campos abaixo autorizados pelo Super Admin.
-            </p>
-          </div>
-
-          <PersonalizationForm
-            user={currentUser}
-            onSaved={(updated) => {
-              setCurrentUser(updated);
-            }}
-          />
-        </section>
       </main>
 
       {/* Feature 3: Compartilhamento Fácil Modal */}

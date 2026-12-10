@@ -9,6 +9,7 @@ import {
   getUserById,
   getUserMetrics,
   getCurrentSessionUserId,
+  getTokenRewardSettings,
   logoutUser,
 } from '@/lib/dataService';
 import { UserMetricsCards } from '@/components/user/UserMetricsCards';
@@ -38,6 +39,7 @@ export default function UserPanelPage() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [showTokenRewards, setShowTokenRewards] = useState(true);
   const [origin, setOrigin] = useState('');
 
   // Read current origin on mount
@@ -50,10 +52,14 @@ export default function UserPanelPage() {
   const loadUserData = async (userId: string) => {
     setLoading(true);
     try {
-      const u = await getUserById(userId);
-      const m = await getUserMetrics(userId);
+      const [u, m, rewardSettings] = await Promise.all([
+        getUserById(userId),
+        getUserMetrics(userId),
+        getTokenRewardSettings(),
+      ]);
       setCurrentUser(u);
       setMetrics(m);
+      setShowTokenRewards(rewardSettings.showInMemberArea !== false);
     } catch (err) {
       console.error('Failed to load user in panel:', err);
     } finally {
@@ -313,9 +319,11 @@ export default function UserPanelPage() {
         </div>
 
         {/* Feature: Recompensas em Tokens BXS & Solicitação de Saque */}
-        <section id="rewards">
-          <UserTokenRewards user={currentUser} landingUrl={landingUrl} />
-        </section>
+        {showTokenRewards && (
+          <section id="rewards">
+            <UserTokenRewards user={currentUser} landingUrl={landingUrl} />
+          </section>
+        )}
 
         {/* Real-time Metrics (Requirement 5.2) */}
         {metrics && (

@@ -265,6 +265,7 @@ export const initialLandingPageContent: LandingPageContent = {
     minWithdrawal: 100,
     rewardPerShare: 1,
     isSharingEnabled: true,
+    showInMemberArea: true,
     totalDistributed: 0,
   },
 };

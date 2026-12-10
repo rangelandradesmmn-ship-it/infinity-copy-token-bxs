@@ -2154,6 +2154,7 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
     minWithdrawal: 100,
     rewardPerShare: 1,
     isSharingEnabled: true,
+    showInMemberArea: true,
     totalDistributed: 0,
   };
 
@@ -2181,6 +2182,7 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
             minWithdrawal: Number(meta.minWithdrawal || defaultSettings.minWithdrawal),
             rewardPerShare: Number(meta.rewardPerShare || defaultSettings.rewardPerShare),
             isSharingEnabled: stock <= 0 ? false : meta.isSharingEnabled !== false,
+            showInMemberArea: meta.showInMemberArea !== false,
           };
           rewardSettingsCache = { data: res, fetchedAt: Date.now() };
           return res;
@@ -2209,6 +2211,7 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
           minWithdrawal: Number(s.minWithdrawal || defaultSettings.minWithdrawal),
           rewardPerShare: Number(s.rewardPerShare || defaultSettings.rewardPerShare),
           isSharingEnabled: stock <= 0 ? false : s.isSharingEnabled !== false,
+          showInMemberArea: s.showInMemberArea !== false,
         };
         rewardSettingsCache = { data: res, fetchedAt: Date.now() };
         return res;
@@ -2226,6 +2229,7 @@ export async function getTokenRewardSettings(): Promise<TokenRewardSettings> {
     ...local,
     tokenStock: isNaN(stock) ? defaultSettings.tokenStock : stock,
     isSharingEnabled: stock <= 0 ? false : local.isSharingEnabled !== false,
+    showInMemberArea: local.showInMemberArea !== false,
   };
 }
 
@@ -2241,6 +2245,10 @@ export async function updateTokenRewardSettings(
     tokenStock: settings.tokenStock !== undefined ? Math.max(0, Number(settings.tokenStock)) : current.tokenStock,
     minWithdrawal: settings.minWithdrawal !== undefined ? Math.max(1, Number(settings.minWithdrawal)) : current.minWithdrawal,
     rewardPerShare: settings.rewardPerShare !== undefined ? Math.max(1, Number(settings.rewardPerShare)) : current.rewardPerShare,
+    showInMemberArea:
+      settings.showInMemberArea !== undefined
+        ? Boolean(settings.showInMemberArea)
+        : current.showInMemberArea !== false,
   };
 
   // If token stock reaches 0 or below, automatically lock sharing!

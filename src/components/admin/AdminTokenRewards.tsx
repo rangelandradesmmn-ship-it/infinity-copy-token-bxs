@@ -31,6 +31,8 @@ import {
   Save,
   Check,
   AlertCircle,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 interface AdminTokenRewardsProps {
@@ -43,6 +45,7 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
     minWithdrawal: 100,
     rewardPerShare: 1,
     isSharingEnabled: true,
+    showInMemberArea: true,
     totalDistributed: 0,
   });
 
@@ -51,6 +54,7 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
   const [shares, setShares] = useState<VideoShareRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [togglingMemberVisibility, setTogglingMemberVisibility] = useState(false);
   const [activeTab, setActiveTab] = useState<'withdrawals' | 'balances' | 'shares'>('withdrawals');
 
   // Input states for settings
@@ -58,6 +62,7 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
   const [minWithdrawalInput, setMinWithdrawalInput] = useState('100');
   const [rewardPerShareInput, setRewardPerShareInput] = useState('1');
   const [sharingEnabledInput, setSharingEnabledInput] = useState(true);
+  const [showInMemberAreaInput, setShowInMemberAreaInput] = useState(true);
 
   // Search & filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,6 +89,7 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
       setMinWithdrawalInput(String(currentSettings.minWithdrawal));
       setRewardPerShareInput(String(currentSettings.rewardPerShare));
       setSharingEnabledInput(currentSettings.isSharingEnabled);
+      setShowInMemberAreaInput(currentSettings.showInMemberArea !== false);
 
       setBalances(userBalances);
       setWithdrawals(allWithdrawals);
@@ -118,6 +124,7 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
       minWithdrawal: newMin,
       rewardPerShare: newReward,
       isSharingEnabled: newStock > 0 ? sharingEnabledInput : false,
+      showInMemberArea: showInMemberAreaInput,
     }, currentAdminId);
 
     setSettings(updated);
@@ -125,13 +132,37 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
     setMinWithdrawalInput(String(updated.minWithdrawal));
     setRewardPerShareInput(String(updated.rewardPerShare));
     setSharingEnabledInput(updated.isSharingEnabled);
+    setShowInMemberAreaInput(updated.showInMemberArea !== false);
 
     setSavingSettings(false);
     setFeedback({
       type: 'success',
-      message: `Configurações de Token BXS salvas com sucesso! Estoque: ${updated.tokenStock} BXS | Retirada Mínima: ${updated.minWithdrawal} BXS`,
+      message: `Configurações de Token BXS salvas com sucesso! Estoque: ${updated.tokenStock} BXS | Retirada Mínima: ${updated.minWithdrawal} BXS | Área de Membros: ${updated.showInMemberArea !== false ? 'Visível' : 'Oculta'}`,
     });
     setTimeout(() => setFeedback(null), 5000);
+  };
+
+  const handleToggleMemberAreaVisibility = async () => {
+    const nextVisible = !showInMemberAreaInput;
+    setTogglingMemberVisibility(true);
+    setFeedback(null);
+    try {
+      const updated = await updateTokenRewardSettings(
+        { showInMemberArea: nextVisible },
+        currentAdminId
+      );
+      setSettings(updated);
+      setShowInMemberAreaInput(updated.showInMemberArea !== false);
+      setFeedback({
+        type: 'success',
+        message: nextVisible
+          ? 'Campanha de recompensas BXS reexibida nas Áreas de Membros.'
+          : 'Campanha de recompensas BXS ocultada de todas as Áreas de Membros (/painel).',
+      });
+      setTimeout(() => setFeedback(null), 5000);
+    } finally {
+      setTogglingMemberVisibility(false);
+    }
   };
 
   const handlePayWithdrawal = async (withdrawalId: string) => {
@@ -220,9 +251,35 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
 
   const pendingCount = withdrawals.filter((w) => w.status === 'pending').length;
   const isStockEmpty = settings.tokenStock <= 0;
+  const isMemberAreaHidden = settings.showInMemberArea === false;
 
   return (
     <div className="space-y-8">
+      {/* Top Banner Alert if hidden from member area */}
+      {isMemberAreaHidden && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-200">
+          <div className="flex items-center gap-3 text-sm">
+            <EyeOff className="w-5 h-5 text-amber-400 shrink-0" />
+            <div>
+              <strong className="font-bold text-amber-100">
+                Campanha BXS Oculta nas Áreas de Membros:
+              </strong>{' '}
+              O bloco de Saldo, Retirada e Recompensas BXS está oculto em todos os painéis dos
+              parceiros (<code>/painel</code>).
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleMemberAreaVisibility}
+            disabled={togglingMemberVisibility}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shrink-0 disabled:opacity-50"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            {togglingMemberVisibility ? 'Atualizando...' : 'Reexibir nas Áreas de Membros'}
+          </button>
+        </div>
+      )}
+
       {/* Top Banner Alert if stock is empty */}
       {isStockEmpty && (
         <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-4 flex items-center gap-3 text-red-300">
@@ -275,15 +332,49 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Atualizar Dados
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleToggleMemberAreaVisibility}
+              disabled={loading || togglingMemberVisibility}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                showInMemberAreaInput
+                  ? 'bg-slate-800 hover:bg-red-500/15 text-slate-200 hover:text-red-300 border-slate-700 hover:border-red-500/40'
+                  : 'bg-amber-500/15 hover:bg-emerald-500/15 text-amber-300 hover:text-emerald-300 border-amber-500/40 hover:border-emerald-500/40'
+              } disabled:opacity-50`}
+              title={
+                showInMemberAreaInput
+                  ? 'Ocultar campanha de recompensas BXS das áreas de membros (/painel)'
+                  : 'Exibir campanha de recompensas BXS nas áreas de membros (/painel)'
+              }
+            >
+              {showInMemberAreaInput ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>
+                    {togglingMemberVisibility ? 'Ocultando...' : 'Ocultar da Área de Membros'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>
+                    {togglingMemberVisibility ? 'Exibindo...' : 'Exibir na Área de Membros'}
+                  </span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Atualizar Dados
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSaveSettings}>
@@ -446,8 +537,8 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
 
             {/* Campo 4: Status do Sistema & Salvar */}
             <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+              <div className="space-y-3">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
                   Status do Programa
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -462,6 +553,23 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
                     {isStockEmpty ? 'Travado (Sem Estoque)' : sharingEnabledInput ? 'Ativo na Landing' : 'Pausado'}
                   </span>
                 </label>
+
+                <label className="flex items-center gap-2 cursor-pointer select-none pt-1 border-t border-slate-800/80">
+                  <input
+                    type="checkbox"
+                    checked={!showInMemberAreaInput}
+                    onChange={(e) => setShowInMemberAreaInput(!e.target.checked)}
+                    className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 focus:ring-offset-slate-900"
+                  />
+                  <span className="text-xs font-semibold text-slate-200">
+                    Ocultar da Área de Membros
+                  </span>
+                </label>
+                <p className="text-[11px] text-slate-500">
+                  {showInMemberAreaInput
+                    ? 'Visível nos painéis de todos os parceiros.'
+                    : 'Oculta nos painéis (/painel) de todos os parceiros.'}
+                </p>
               </div>
 
               <button

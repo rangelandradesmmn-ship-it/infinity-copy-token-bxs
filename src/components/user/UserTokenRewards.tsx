@@ -170,6 +170,10 @@ export function UserTokenRewards({ user, landingUrl }: UserTokenRewardsProps) {
     setTimeout(() => setCopiedTx(null), 2500);
   };
 
+  if (!loading && settings.showInMemberArea === false) {
+    return null;
+  }
+
   const isStockDepleted = settings.tokenStock <= 0 || !settings.isSharingEnabled;
 
   return (

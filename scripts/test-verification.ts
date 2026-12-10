@@ -781,6 +781,7 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     minWithdrawal: prevSettingsBeforeRewardTests.minWithdrawal,
     rewardPerShare: prevSettingsBeforeRewardTests.rewardPerShare,
     isSharingEnabled: prevSettingsBeforeRewardTests.isSharingEnabled,
+    showInMemberArea: prevSettingsBeforeRewardTests.showInMemberArea !== false,
   });
 
   console.log('\n--- MÓDULO 25: BOTÃO AUDITOR PRO BXS NO CABEÇALHO & SUPER ADMIN ---');
@@ -938,6 +939,33 @@ assert(encodedShareUrl.includes(encodeURIComponent(partnerLandingUrl)), '31. URL
     customBxs.defaultSettings.bxsignalsButtonText === 'Assistir Live' &&
     customBxs.defaultSettings.bxsignalsEnabled === false,
     '108. Super Admin personaliza a URL, texto e toggle do botão LIVE OFICIAL com total flexibilidade'
+  );
+
+  console.log('\n--- MÓDULO 28: OCULTAR / EXIBIR CAMPANHA BXS NAS ÁREAS DE MEMBROS ---');
+
+  const initialRewardCfg = await getTokenRewardSettings();
+  assert(
+    initialLandingPageContent.tokenRewardSettings?.showInMemberArea === true &&
+    initialRewardCfg.showInMemberArea === true,
+    '109. Padrão inicial mantém a campanha de recompensas BXS visível nas áreas de membros (showInMemberArea: true)'
+  );
+
+  const hiddenCfg = await updateTokenRewardSettings({ showInMemberArea: false }, 'user-rangel-0001');
+  const readHiddenCfg = await getTokenRewardSettings();
+  assert(
+    hiddenCfg.showInMemberArea === false &&
+    readHiddenCfg.showInMemberArea === false &&
+    readHiddenCfg.tokenStock === initialRewardCfg.tokenStock,
+    '110. Super Admin oculta a campanha BXS das áreas de membros preservando estoque e parâmetros'
+  );
+
+  const restoredCfg = await updateTokenRewardSettings(
+    { showInMemberArea: initialRewardCfg.showInMemberArea !== false },
+    'user-rangel-0001'
+  );
+  assert(
+    restoredCfg.showInMemberArea === true,
+    '111. Super Admin reexibe a campanha BXS nas áreas de membros com sincronização imediata'
   );
 
   await logoutUser();

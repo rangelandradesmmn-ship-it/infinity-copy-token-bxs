@@ -322,6 +322,7 @@ export interface TokenRewardSettings {
   minWithdrawal: number; // Mínimo para retirada (padrão 100)
   rewardPerShare: number; // Recompensa por compartilhamento (1 BXS)
   isSharingEnabled: boolean; // Se compartilhamentos estão liberados ou travados
+  showInMemberArea?: boolean; // Exibir/ocultar campanha de recompensas BXS nas áreas de membros (padrão: true)
   totalDistributed?: number; // Total de tokens já distribuídos/pagos
 }
 

@@ -66,16 +66,16 @@ export function TokenChartSection({
   };
 
   return (
-    <section className="py-16 md:py-24 bg-slate-950 text-white border-t border-slate-900 relative overflow-hidden">
+    <section className="py-12 sm:py-16 md:py-24 bg-slate-950 text-white border-t border-slate-900 relative overflow-hidden">
       {/* Background Decorative Glow */}
       <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] rounded-full blur-[140px] opacity-15 pointer-events-none"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[200px] sm:w-[700px] sm:h-[350px] rounded-full blur-[120px] sm:blur-[140px] opacity-15 pointer-events-none"
         style={{ background: primaryColor }}
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header */}
-        <div className="text-center max-w-4xl sm:max-w-5xl mx-auto mb-10">
+        <div className="text-center max-w-4xl sm:max-w-5xl mx-auto mb-8 sm:mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-950/70 border border-emerald-500/40 text-emerald-400 text-xs sm:text-sm font-semibold mb-4 backdrop-blur-md">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -117,27 +117,27 @@ export function TokenChartSection({
         {/* Real-Time Chart Container */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl shadow-black/80 backdrop-blur-sm">
           {/* Chart Controls Bar */}
-          <div className="p-3.5 sm:p-4 bg-slate-950/80 border-b border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+          <div className="p-3 sm:p-4 bg-slate-950/80 border-b border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center justify-center gap-2 w-full sm:w-auto">
               <span className="text-xs font-semibold text-slate-400 hidden sm:inline">
                 Visualização:
               </span>
-              <div className="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 text-xs">
+              <div className="inline-flex flex-wrap justify-center rounded-xl bg-slate-900 p-1 border border-slate-800 text-[11px] sm:text-xs max-w-full">
                 <button
                   type="button"
                   onClick={() => setActiveTab('geckoterminal')}
-                  className={`px-3 py-1 rounded-lg font-medium transition-colors ${
+                  className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-lg font-medium transition-colors ${
                     activeTab === 'geckoterminal'
                       ? 'bg-purple-600 text-white shadow-sm'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  GeckoTerminal (TradingView)
+                  GeckoTerminal <span className="hidden sm:inline">(TradingView)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('dexscreener')}
-                  className={`px-3 py-1 rounded-lg font-medium transition-colors ${
+                  className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-lg font-medium transition-colors ${
                     activeTab === 'dexscreener'
                       ? 'bg-purple-600 text-white shadow-sm'
                       : 'text-slate-400 hover:text-white'
@@ -148,30 +148,30 @@ export function TokenChartSection({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto">
               <a
                 href={cmcUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 border border-blue-500/20 text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 border border-blue-500/20 text-[11px] sm:text-xs font-semibold transition-colors"
               >
-                <span>Ver no CoinMarketCap DEX</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <span>CoinMarketCap DEX</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
               <a
                 href={bscScanUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[11px] sm:text-xs font-semibold transition-colors"
               >
                 <span>BSCScan</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
             </div>
           </div>
 
           {/* Iframe Real-Time Chart */}
-          <div className="relative w-full h-[460px] sm:h-[580px] lg:h-[620px] bg-slate-950">
+          <div className="relative w-full h-[380px] sm:h-[540px] lg:h-[620px] bg-slate-950">
             <iframe
               src={currentEmbedUrl}
               title="Gráfico em Tempo Real Token BXS"
@@ -211,9 +211,9 @@ export function TokenChartSection({
 
           {/* Contract Address Display Card */}
           <div className="p-3 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 overflow-hidden text-left w-full sm:w-auto">
+            <div className="flex items-center gap-2 overflow-hidden text-left w-full sm:w-auto min-w-0">
               <span className="text-slate-400 shrink-0 font-medium">Contrato BSC:</span>
-              <code className="text-emerald-400 font-mono font-semibold truncate select-all px-2 py-1 bg-slate-950 rounded-lg border border-slate-800/80">
+              <code className="text-emerald-400 font-mono font-semibold truncate select-all px-2 py-1 bg-slate-950 rounded-lg border border-slate-800/80 min-w-0 flex-1">
                 {contractAddress}
               </code>
             </div>

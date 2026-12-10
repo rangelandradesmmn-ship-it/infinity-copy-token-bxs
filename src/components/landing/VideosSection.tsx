@@ -109,9 +109,9 @@ export function VideosSection({
   const maxDailyBxs = totalGalleryVideos * rewardPerShare;
 
   return (
-    <section className="py-16 md:py-24 bg-slate-900 border-t border-slate-800 text-white relative">
+    <section className="py-12 sm:py-16 md:py-24 bg-slate-900 border-t border-slate-800 text-white relative">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-3">
             {isCampaignHidden ? (
               <>
@@ -167,7 +167,7 @@ export function VideosSection({
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 items-start">
           {videosSection.videos.map((video) => {
             const isSharedToday =
               !isCampaignHidden &&
@@ -182,7 +182,7 @@ export function VideosSection({
             return (
               <div
                 key={video.id}
-                className="flex flex-col bg-slate-950/70 border border-slate-800/80 rounded-2xl p-5 hover:border-slate-700 transition duration-200"
+                className="flex flex-col min-w-0 bg-slate-950/70 border border-slate-800/80 rounded-2xl p-4 sm:p-5 hover:border-slate-700 transition duration-200"
               >
                 <VideoPlayer
                   url={video.url}
@@ -207,7 +207,7 @@ export function VideosSection({
                   )}
 
                   {/* Share Button (Rewards BXS when campaign active, optional share without BXS when hidden) */}
-                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                  <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5">
                     {isCampaignHidden ? (
                       <span className="text-xs text-slate-400">
                         Compartilhamento opcional

@@ -13,22 +13,22 @@ export function TestimonialsSection({ testimonialsSection }: TestimonialsSection
   if (!testimonialsSection.enabled || !testimonialsSection.items.length) return null;
 
   return (
-    <section className="py-16 md:py-24 bg-slate-950 text-white">
+    <section className="py-12 sm:py-16 md:py-24 bg-slate-950 text-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-14">
+        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
           <h2 className="text-2xl sm:text-4xl font-bold tracking-tight mb-4">
             {testimonialsSection.title}
           </h2>
-          <p className="text-slate-400 text-base sm:text-lg">
+          <p className="text-slate-400 text-sm sm:text-base md:text-lg">
             {testimonialsSection.subtitle}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
           {testimonialsSection.items.map((t) => (
             <div
               key={t.id}
-              className="flex flex-col justify-between p-7 rounded-2xl bg-slate-900 border border-slate-800 shadow-lg relative"
+              className="flex flex-col justify-between min-w-0 p-5 sm:p-7 rounded-2xl bg-slate-900 border border-slate-800 shadow-lg relative"
             >
               <div>
                 {/* Star rating */}

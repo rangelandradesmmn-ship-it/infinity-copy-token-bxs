@@ -26,23 +26,23 @@ export function OfficialChannelsSection({
   if (!hasAnyChannel) return null;
 
   return (
-    <section className="py-16 md:py-24 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white relative overflow-hidden border-t border-slate-800/80">
+    <section className="py-12 sm:py-16 md:py-24 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white relative overflow-hidden border-t border-slate-800/80">
       {/* Decorative background glows */}
       <div
-        className="absolute top-1/2 left-1/4 -translate-y-1/2 w-80 h-80 rounded-full blur-3xl opacity-15 pointer-events-none"
+        className="absolute top-1/2 left-1/4 -translate-y-1/2 w-56 h-56 sm:w-80 sm:h-80 rounded-full blur-3xl opacity-15 pointer-events-none"
         style={{ background: '#25D366' }}
       />
       <div
-        className="absolute top-1/2 right-1/4 -translate-y-1/2 w-80 h-80 rounded-full blur-3xl opacity-15 pointer-events-none"
+        className="absolute top-1/2 right-1/4 -translate-y-1/2 w-56 h-56 sm:w-80 sm:h-80 rounded-full blur-3xl opacity-15 pointer-events-none"
         style={{ background: '#229ED9' }}
       />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
           {officialChannels.badge && (
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 backdrop-blur-md mb-4 shadow-sm">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
+            <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-200 backdrop-blur-md mb-4 shadow-sm max-w-full">
+              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{officialChannels.badge}</span>
             </div>
           )}
@@ -59,13 +59,13 @@ export function OfficialChannelsSection({
         </div>
 
         {/* 3 Channels Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 items-stretch">
           {/* 1. WhatsApp Official Group */}
           {whatsappGroup?.enabled && whatsappGroup?.url && (
-            <div className="group relative flex flex-col justify-between p-7 rounded-3xl bg-slate-900/90 border border-emerald-500/30 hover:border-emerald-500/70 transition-all duration-300 shadow-xl shadow-emerald-950/20 hover:shadow-emerald-900/30 hover:-translate-y-1">
+            <div className="group relative flex flex-col justify-between min-w-0 p-5 sm:p-7 rounded-3xl bg-slate-900/90 border border-emerald-500/30 hover:border-emerald-500/70 transition-all duration-300 shadow-xl shadow-emerald-950/20 hover:shadow-emerald-900/30 hover:-translate-y-1">
               {/* Card top badge */}
               <div className="flex items-center justify-between gap-2 mb-6">
-                <div className="w-13 h-13 w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 shadow-inner">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 shadow-inner">
                   <MessageCircle className="w-6 h-6 text-emerald-400" />
                 </div>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-950/80 border border-emerald-800/80 text-emerald-300">
@@ -99,7 +99,7 @@ export function OfficialChannelsSection({
 
           {/* 2. Telegram Official Group/Channel */}
           {telegramGroup?.enabled && telegramGroup?.url && (
-            <div className="group relative flex flex-col justify-between p-7 rounded-3xl bg-slate-900/90 border border-sky-500/30 hover:border-sky-500/70 transition-all duration-300 shadow-xl shadow-sky-950/20 hover:shadow-sky-900/30 hover:-translate-y-1">
+            <div className="group relative flex flex-col justify-between min-w-0 p-5 sm:p-7 rounded-3xl bg-slate-900/90 border border-sky-500/30 hover:border-sky-500/70 transition-all duration-300 shadow-xl shadow-sky-950/20 hover:shadow-sky-900/30 hover:-translate-y-1">
               <div className="flex items-center justify-between gap-2 mb-6">
                 <div className="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 shadow-inner">
                   <Send className="w-6 h-6 text-sky-400" />
@@ -135,7 +135,7 @@ export function OfficialChannelsSection({
 
           {/* 3. Google Meet Room */}
           {googleMeet?.enabled && googleMeet?.url && (
-            <div className="group relative flex flex-col justify-between p-7 rounded-3xl bg-slate-900/90 border border-amber-500/30 hover:border-amber-500/70 transition-all duration-300 shadow-xl shadow-amber-950/20 hover:shadow-amber-900/30 hover:-translate-y-1">
+            <div className="group relative flex flex-col justify-between min-w-0 p-5 sm:p-7 rounded-3xl bg-slate-900/90 border border-amber-500/30 hover:border-amber-500/70 transition-all duration-300 shadow-xl shadow-amber-950/20 hover:shadow-amber-900/30 hover:-translate-y-1 md:col-span-2 lg:col-span-1">
               <div className="flex items-center justify-between gap-2 mb-6">
                 <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center transition-transform duration-300 group-hover:scale-110 shadow-inner">
                   <Video className="w-6 h-6 text-amber-400" />

@@ -182,7 +182,7 @@ export function LandingRenderer({
 
   return (
     <div
-      className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-blue-600 selection:text-white"
+      className="min-h-screen bg-slate-950 text-slate-100 flex flex-col overflow-x-hidden selection:bg-blue-600 selection:text-white"
       style={{ fontFamily: activeFont }}
     >
       {/* Navigation Header */}

@@ -55,7 +55,7 @@ export function FooterSection({
             </div>
           )}
 
-          <div className="flex items-center gap-6 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-400">
             <a href={footer.privacyLink} className="hover:text-white transition-colors">
               Política de Privacidade (LGPD)
             </a>
@@ -67,7 +67,7 @@ export function FooterSection({
 
         <div className="pt-6 text-center text-xs text-slate-400 leading-relaxed max-w-3xl mx-auto space-y-2">
           <p>{footer.legalText}</p>
-          <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px] text-slate-500 pt-1">
             {backofficeEnabled !== false && backofficeUrl && (
               <>
                 <a

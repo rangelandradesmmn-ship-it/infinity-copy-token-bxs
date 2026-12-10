@@ -2297,6 +2297,10 @@ export async function updateTokenRewardSettings(
     updated,
   });
 
+  // Update caches immediately so subsequent reads reflect the new settings
+  rewardSettingsCache = { data: updated, fetchedAt: Date.now() };
+  publishedPageCache = null;
+
   return updated;
 }
 

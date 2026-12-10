@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { initialLandingPageContent } from '../src/data/defaultLandingPage';
 
-const supabaseUrl = 'https://fytgzgnfipkpnanhpzjn.supabase.co';
-const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5dGd6Z25maXBrcG5hbmhwempuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxOTg0MTYsImV4cCI6MjEwODc3NDQxNn0.TqfnDkG1RAmBDioxDtveCVv0FymxawFEZJhLDt6f4oQ';
+const supabaseUrl = 'https://oasckbmnacuhhjlgucsp.supabase.co';
+const supabaseKey = 'sb_publishable_qTCWS1F-vfw_SCq0QpKKWQ_7o9GpQXW';
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 

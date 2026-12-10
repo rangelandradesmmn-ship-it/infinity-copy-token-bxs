@@ -9,8 +9,9 @@ import {
   getCurrentSessionUser,
   getCurrentSessionUserId,
   getRewardVisitorAuth,
+  getTokenRewardSettings,
 } from '@/lib/dataService';
-import { Share2, Coins, Sparkles, CheckCircle, Clock } from 'lucide-react';
+import { Share2, Coins, Sparkles, CheckCircle, Clock, Video } from 'lucide-react';
 
 interface VideosSectionProps {
   videosSection: LandingPageContent['videosSection'];
@@ -28,6 +29,25 @@ export function VideosSection({
   const [sharingVideo, setSharingVideo] = useState<VideoItem | null>(null);
   const [currentUrl, setCurrentUrl] = useState<string>('');
   const [todayShares, setTodayShares] = useState<VideoShareRecord[]>([]);
+  const [liveRewardSettings, setLiveRewardSettings] = useState<TokenRewardSettings | undefined>(
+    tokenRewardSettings
+  );
+
+  useEffect(() => {
+    setLiveRewardSettings(tokenRewardSettings);
+  }, [tokenRewardSettings]);
+
+  useEffect(() => {
+    let mounted = true;
+    getTokenRewardSettings()
+      .then((latest) => {
+        if (mounted) setLiveRewardSettings(latest);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -71,11 +91,13 @@ export function VideosSection({
 
   if (!videosSection.enabled || !videosSection.videos.length) return null;
 
-  const isSharingActive =
-    tokenRewardSettings?.isSharingEnabled !== false &&
-    (tokenRewardSettings?.tokenStock !== undefined ? tokenRewardSettings.tokenStock > 0 : true);
+  const isCampaignHidden = liveRewardSettings?.showInMemberArea === false;
 
-  const rewardPerShare = tokenRewardSettings?.rewardPerShare || 1;
+  const isSharingActive =
+    liveRewardSettings?.isSharingEnabled !== false &&
+    (liveRewardSettings?.tokenStock !== undefined ? liveRewardSettings.tokenStock > 0 : true);
+
+  const rewardPerShare = liveRewardSettings?.rewardPerShare || 1;
   const totalGalleryVideos = videosSection.videos.length;
   const sharedCountToday = videosSection.videos.filter((v) =>
     todayShares.some(
@@ -91,8 +113,17 @@ export function VideosSection({
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Compartilhe & Ganhe Recompensas</span>
+            {isCampaignHidden ? (
+              <>
+                <Video className="w-3.5 h-3.5" />
+                <span>Galeria Oficial de Vídeos</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Compartilhe & Ganhe Recompensas</span>
+              </>
+            )}
           </div>
           <h2 className="text-2xl sm:text-4xl font-bold tracking-tight mb-4">
             {videosSection.title}
@@ -103,46 +134,50 @@ export function VideosSection({
         </div>
 
         {/* Daily Share Progress & Midnight Renewal Banner */}
-        <div className="max-w-2xl mx-auto mb-10 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-lg text-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-bold shrink-0">
-                <Coins className="w-4 h-4" />
+        {!isCampaignHidden && (
+          <div className="max-w-2xl mx-auto mb-10 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-lg text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-bold shrink-0">
+                  <Coins className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="font-bold text-white text-xs sm:text-sm">
+                    Progresso Diário: {sharedCountToday} de {totalGalleryVideos} vídeos compartilhados hoje
+                  </p>
+                  <p className="text-slate-400 text-[11px] mt-0.5">
+                    Limite: 1 compartilhamento por vídeo ao dia • Ganhe até {maxDailyBxs} BXS/dia
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="font-bold text-white text-xs sm:text-sm">
-                  Progresso Diário: {sharedCountToday} de {totalGalleryVideos} vídeos compartilhados hoje
-                </p>
-                <p className="text-slate-400 text-[11px] mt-0.5">
-                  Limite: 1 compartilhamento por vídeo ao dia • Ganhe até {maxDailyBxs} BXS/dia
-                </p>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-emerald-400 font-semibold self-start sm:self-auto shrink-0">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Renova à meia-noite (00:00)</span>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-emerald-400 font-semibold self-start sm:self-auto shrink-0">
-              <Clock className="w-3.5 h-3.5" />
-              <span>Renova à meia-noite (00:00)</span>
+            {/* Progress Bar */}
+            <div className="w-full bg-slate-900 h-2 rounded-full mt-3 overflow-hidden border border-slate-800">
+              <div
+                className="bg-gradient-to-r from-amber-500 to-emerald-500 h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${totalGalleryVideos > 0 ? (sharedCountToday / totalGalleryVideos) * 100 : 0}%`,
+                }}
+              />
             </div>
           </div>
-          {/* Progress Bar */}
-          <div className="w-full bg-slate-900 h-2 rounded-full mt-3 overflow-hidden border border-slate-800">
-            <div
-              className="bg-gradient-to-r from-amber-500 to-emerald-500 h-full rounded-full transition-all duration-500"
-              style={{
-                width: `${totalGalleryVideos > 0 ? (sharedCountToday / totalGalleryVideos) * 100 : 0}%`,
-              }}
-            />
-          </div>
-        </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
           {videosSection.videos.map((video) => {
-            const isSharedToday = todayShares.some(
-              (s) =>
-                s.videoId === video.id ||
-                (video.title &&
-                  s.videoTitle &&
-                  s.videoTitle.trim().toLowerCase() === video.title.trim().toLowerCase())
-            );
+            const isSharedToday =
+              !isCampaignHidden &&
+              todayShares.some(
+                (s) =>
+                  s.videoId === video.id ||
+                  (video.title &&
+                    s.videoTitle &&
+                    s.videoTitle.trim().toLowerCase() === video.title.trim().toLowerCase())
+              );
 
             return (
               <div
@@ -171,19 +206,25 @@ export function VideosSection({
                     </p>
                   )}
 
-                  {/* Share to Earn BXS Button */}
+                  {/* Share Button (Rewards BXS when campaign active, optional share without BXS when hidden) */}
                   <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
-                      <Coins className="w-3.5 h-3.5 text-amber-400" />
-                      <span>+{rewardPerShare} Token BXS</span>
-                    </div>
+                    {isCampaignHidden ? (
+                      <span className="text-xs text-slate-400">
+                        Compartilhamento opcional
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
+                        <Coins className="w-3.5 h-3.5 text-amber-400" />
+                        <span>+{rewardPerShare} Token BXS</span>
+                      </div>
+                    )}
 
                     <button
                       type="button"
                       onClick={() => setSharingVideo(video)}
-                      disabled={!isSharingActive}
+                      disabled={!isCampaignHidden && !isSharingActive}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm ${
-                        !isSharingActive
+                        !isCampaignHidden && !isSharingActive
                           ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
                           : isSharedToday
                           ? 'bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60 cursor-pointer active:scale-95'
@@ -198,7 +239,11 @@ export function VideosSection({
                       ) : (
                         <>
                           <Share2 className="w-3.5 h-3.5" />
-                          <span>{isSharingActive ? 'Compartilhar Vídeo' : 'Estoque Esgotado'}</span>
+                          <span>
+                            {isCampaignHidden || isSharingActive
+                              ? 'Compartilhar Vídeo'
+                              : 'Estoque Esgotado'}
+                          </span>
                         </>
                       )}
                     </button>
@@ -217,7 +262,7 @@ export function VideosSection({
           video={sharingVideo}
           landingUrl={currentUrl || (typeof window !== 'undefined' ? window.location.href : 'https://infinitycopy.pro')}
           user={user}
-          rewardSettings={tokenRewardSettings}
+          rewardSettings={liveRewardSettings}
           onShareCompleted={loadTodayShares}
         />
       )}

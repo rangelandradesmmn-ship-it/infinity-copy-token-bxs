@@ -53,9 +53,18 @@ export function VideoShareModal({
   const [checkingDailyShare, setCheckingDailyShare] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  const isCampaignHidden = rewardSettings?.showInMemberArea === false;
+
   useEffect(() => {
     let isMounted = true;
     async function checkDaily() {
+      if (isCampaignHidden) {
+        if (isMounted) {
+          setAlreadySharedToday(false);
+          setCheckingDailyShare(false);
+        }
+        return;
+      }
       setCheckingDailyShare(true);
       try {
         let uId = user?.id;
@@ -106,7 +115,7 @@ export function VideoShareModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, user, video, visitorEmail]);
+  }, [isOpen, isCampaignHidden, user, video, visitorEmail]);
 
   if (!isOpen) return null;
 
@@ -281,48 +290,67 @@ export function VideoShareModal({
 
         {/* Modal Header */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-            <Coins className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
-                Programa de Recompensas BXS
-              </span>
-            </div>
-            <h3 className="text-lg font-bold text-white leading-tight">
-              Compartilhar Vídeo & Ganhar Tokens
-            </h3>
-          </div>
+          {isCampaignHidden ? (
+            <>
+              <div className="w-10 h-10 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+                <Share2 className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-blue-400 block">
+                  Compartilhamento Opcional
+                </span>
+                <h3 className="text-lg font-bold text-white leading-tight">
+                  Compartilhar Vídeo Oficial
+                </h3>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                <Coins className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Programa de Recompensas BXS
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-white leading-tight">
+                  Compartilhar Vídeo & Ganhar Tokens
+                </h3>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Reward Alert Box */}
-        {isStockDepleted ? (
-          <div className="p-4 rounded-2xl bg-rose-950/50 border border-rose-500/40 text-rose-300 text-xs mb-5 flex items-start gap-3">
-            <Lock className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold text-rose-200">Estoque de Recompensas Temporariamente Esgotado</p>
-              <p className="mt-0.5 text-rose-300/90 leading-relaxed">
-                Todos os tokens do lote promocional foram distribuídos. Você ainda pode compartilhar o vídeo com seus amigos, mas novas recompensas estão pausadas até que o administrador recarregue o estoque.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-blue-500/10 to-indigo-500/10 border border-amber-500/30 text-amber-200 text-xs mb-5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400 font-black">
-                +1
+        {!isCampaignHidden &&
+          (isStockDepleted ? (
+            <div className="p-4 rounded-2xl bg-rose-950/50 border border-rose-500/40 text-rose-300 text-xs mb-5 flex items-start gap-3">
+              <Lock className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold text-rose-200">Estoque de Recompensas Temporariamente Esgotado</p>
+                <p className="mt-0.5 text-rose-300/90 leading-relaxed">
+                  Todos os tokens do lote promocional foram distribuídos. Você ainda pode compartilhar o vídeo com seus amigos, mas novas recompensas estão pausadas até que o administrador recarregue o estoque.
+                </p>
               </div>
-              <p className="text-xs text-slate-300">
-                Ganhe <strong className="text-amber-400">{rewardAmount} Token BXS</strong> por postagem pública comprovada!
-              </p>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
-              Disponível
-            </span>
-          </div>
-        )}
+          ) : (
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-blue-500/10 to-indigo-500/10 border border-amber-500/30 text-amber-200 text-xs mb-5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400 font-black">
+                  +1
+                </div>
+                <p className="text-xs text-slate-300">
+                  Ganhe <strong className="text-amber-400">{rewardAmount} Token BXS</strong> por postagem pública comprovada!
+                </p>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
+                Disponível
+              </span>
+            </div>
+          ))}
 
         {/* Video Info */}
         <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 mb-5">
@@ -333,7 +361,7 @@ export function VideoShareModal({
         </div>
 
         {/* Already Shared Today Notice */}
-        {alreadySharedToday && (
+        {!isCampaignHidden && alreadySharedToday && (
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs mb-5 flex items-start gap-3">
             <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <div>
@@ -355,7 +383,9 @@ export function VideoShareModal({
         {/* Step 1: Social Networks */}
         <div className="space-y-3 mb-6">
           <label className="block text-xs font-bold text-slate-200">
-            Passo 1: Escolha onde compartilhar nas suas redes:
+            {isCampaignHidden
+              ? 'Escolha onde compartilhar nas suas redes (opcional):'
+              : 'Passo 1: Escolha onde compartilhar nas suas redes:'}
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {socialChannels.map((c) => {
@@ -384,8 +414,22 @@ export function VideoShareModal({
           </div>
         </div>
 
-        {/* Step 2: Proof of Share (URL input) */}
-        <form onSubmit={handleVerifySubmission} className="space-y-4 pt-4 border-t border-slate-800">
+        {/* Step 2: Proof of Share (only shown when BXS rewards campaign is active/visible) */}
+        {isCampaignHidden ? (
+          <div className="pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+            <span className="text-[11px] text-slate-400">
+              Compartilhe livremente este conteúdo com seus contatos.
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors shrink-0"
+            >
+              Fechar
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleVerifySubmission} className="space-y-4 pt-4 border-t border-slate-800">
           <div>
             <label className="block text-xs font-bold text-slate-200 mb-1">
               Passo 2: Comprove sua Publicação em Modo Público
@@ -488,6 +532,7 @@ export function VideoShareModal({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

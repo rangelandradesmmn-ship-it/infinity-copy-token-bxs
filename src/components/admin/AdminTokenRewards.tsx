@@ -153,12 +153,12 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
       );
       setSettings(updated);
       setShowInMemberAreaInput(updated.showInMemberArea !== false);
-      setFeedback({
-        type: 'success',
-        message: nextVisible
-          ? 'Campanha de recompensas BXS reexibida nas Áreas de Membros.'
-          : 'Campanha de recompensas BXS ocultada de todas as Áreas de Membros (/painel).',
-      });
+        setFeedback({
+          type: 'success',
+          message: nextVisible
+            ? 'Campanha de recompensas BXS reexibida nas Áreas de Membros e na galeria de vídeos.'
+            : 'Campanha de recompensas BXS ocultada das Áreas de Membros (/painel) e dos vídeos (compartilhamento segue opcional, sem BXS).',
+        });
       setTimeout(() => setFeedback(null), 5000);
     } finally {
       setTogglingMemberVisibility(false);
@@ -262,10 +262,11 @@ export function AdminTokenRewards({ currentAdminId = 'user-rangel-0001' }: Admin
             <EyeOff className="w-5 h-5 text-amber-400 shrink-0" />
             <div>
               <strong className="font-bold text-amber-100">
-                Campanha BXS Oculta nas Áreas de Membros:
+                Campanha BXS Oculta:
               </strong>{' '}
-              O bloco de Saldo, Retirada e Recompensas BXS está oculto em todos os painéis dos
-              parceiros (<code>/painel</code>).
+              O bloco de Saldo, Retirada e Recompensas BXS está oculto nos painéis dos parceiros (
+              <code>/painel</code>) e a opção de ganhar BXS foi ocultada nos vídeos (mantendo o
+              compartilhamento opcional sem BXS).
             </div>
           </div>
           <button

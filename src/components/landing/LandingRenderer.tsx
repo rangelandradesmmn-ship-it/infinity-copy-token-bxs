@@ -16,6 +16,7 @@ import { FaqSection } from './FaqSection';
 import { TokenChartSection } from './TokenChartSection';
 import { CtaBannerSection } from './CtaBannerSection';
 import { FooterSection } from './FooterSection';
+import { TawkToWidget } from './TawkToWidget';
 
 interface LandingRendererProps {
   content: LandingPageContent;
@@ -297,6 +298,9 @@ export function LandingRenderer({
         backofficeButtonText={backofficeButtonText}
         backofficeEnabled={backofficeEnabled}
       />
+
+      {/* Tawk.to Live Chat Overlay (Bottom-Right, Non-intrusive) */}
+      {!isPreview && <TawkToWidget />}
     </div>
   );
 }

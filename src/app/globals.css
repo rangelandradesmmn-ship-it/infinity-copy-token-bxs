@@ -24,3 +24,15 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Guarantee Tawk.to widget always renders at bottom-right above all sections, video cards and buttons */
+body > div:has(iframe[title*="chat"]),
+div.widget-visible {
+  position: relative !important;
+  z-index: 2147483647 !important;
+  isolation: isolate !important;
+}
+
+iframe[title*="chat"] {
+  z-index: 2147483647 !important;
+}

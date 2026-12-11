@@ -42,7 +42,7 @@ export function TawkToWidget() {
     win.Tawk_API = win.Tawk_API || {};
     win.Tawk_LoadStart = win.Tawk_LoadStart || new Date();
     win.Tawk_API.customStyle = {
-      zIndex: 999999,
+      zIndex: 2147483647,
       visibility: {
         desktop: {
           position: 'br',

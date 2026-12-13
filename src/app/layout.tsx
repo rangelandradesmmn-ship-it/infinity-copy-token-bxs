@@ -10,18 +10,17 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || 'https://infinitycopy-gra.vercel.app'
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://bxsignals.vercel.app'
   ),
   title: {
-    default: 'Infinity Copy - Token BXS — Automação de Operações de Cripto',
-    template: '%s | Infinity Copy - Token BXS',
+    default: 'BXsignals - Token BXS — Automação de Operações de Cripto',
+    template: '%s | BXsignals - Token BXS',
   },
   description:
     'Descubra a melhor tecnologia de automação em operações de futuros de cripto e token BXS. Acesse sua página exclusiva e conheça nosso ecossistema oficial.',
   keywords: [
-    'Infinity Copy',
+    'BXsignals',
     'Token BXS',
-    'BXSignals',
     'Cripto',
     'Automação de Futuros',
     'Copy Trading',
@@ -30,17 +29,17 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/icon.png', type: 'image/png' },
-      { url: '/logo.png', type: 'image/png' },
+      { url: '/favicon.ico', type: 'image/x-icon' },
     ],
     apple: [{ url: '/apple-icon.png' }],
-    shortcut: ['/icon.png'],
+    shortcut: ['/favicon.ico'],
   },
   openGraph: {
-    title: 'Infinity Copy - Token BXS — Automação de Operações de Cripto',
+    title: 'BXsignals - Token BXS — Automação de Operações de Cripto',
     description:
       'Descubra a melhor tecnologia de automação em operações de futuros de cripto e token BXS. Acesse sua página exclusiva e conheça nosso ecossistema oficial.',
-    url: 'https://infinitycopy-gra.vercel.app',
-    siteName: 'Infinity Copy - Token BXS',
+    url: 'https://bxsignals.vercel.app',
+    siteName: 'BXsignals - Token BXS',
     locale: 'pt_BR',
     type: 'website',
     images: [
@@ -48,13 +47,13 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 800,
         height: 600,
-        alt: 'Infinity Copy - Token BXS',
+        alt: 'BXsignals - Token BXS',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Infinity Copy - Token BXS — Automação de Operações de Cripto',
+    title: 'BXsignals - Token BXS — Automação de Operações de Cripto',
     description:
       'Descubra a melhor tecnologia de automação em operações de futuros de cripto e token BXS. Acesse sua página exclusiva e conheça nosso ecossistema oficial.',
     images: ['/og-image.png'],

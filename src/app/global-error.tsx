@@ -30,7 +30,7 @@ export default function GlobalError({
   return (
     <html lang="pt-BR" className="h-full bg-slate-950 text-slate-100">
       <head>
-        <title>Atualização de Sistema — Infinity Copy</title>
+        <title>Atualização de Sistema — BXsignals</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body className="min-h-full bg-slate-950 flex flex-col items-center justify-center p-6 text-center text-slate-200 font-sans">

@@ -24,7 +24,7 @@ export function VideoPlayer({
   const isVertical = aspectRatio === '9:16';
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl ${className}`}>
+    <div className={`relative z-0 isolate overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl ${className}`}>
       {badge && (
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-3 py-1 bg-black/75 backdrop-blur-md rounded-full text-xs font-semibold text-white tracking-wide border border-white/10">
           <Play className="w-3 h-3 text-red-500 fill-red-500" />
